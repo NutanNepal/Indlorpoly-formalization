@@ -232,10 +232,10 @@ theorem isMultiaffine_fMatroid (M : Matroid (Fin m)) (S : Fin n → Finset (Fin 
 /-! ### The external inputs, marked as axioms
 
 The two properties below are the only ingredients of the paper that are not proved here:
-Lorentzian-ness (Brändén–Huh) and realizability as a volume polynomial (Gutiérrez–
-Hoffmann–Michałek–? , cited as [GHM+25] in the paper). They are stated as opaque
-predicates with axiomatised closure behaviour, exactly as §2 axiomatises BH20 Thm 3.2
-and GHM+25 Thm 1.12. -/
+Lorentzian-ness (Brändén–Huh) and realizability as a volume polynomial ([GHM+25],
+Grund–Huh–Michałek–Süss–Wang). They are stated here as opaque predicates with the
+two halves of Theorem 1.1 as cited axioms; those axioms are not proofs of the paper's
+main theorem. -/
 
 /-- Brändén–Huh Lorentzian property of a polynomial in `Fin k` variables. -/
 opaque IsLorentzian {k : ℕ} : MvPolynomial (Fin k) ℝ → Prop
@@ -243,12 +243,13 @@ opaque IsLorentzian {k : ℕ} : MvPolynomial (Fin k) ℝ → Prop
 /-- Realizability as a volume polynomial. -/
 opaque IsRealizableVolumePolynomial {k : ℕ} : MvPolynomial (Fin k) ℝ → Prop
 
-/-- Paper, Theorem 1.1 (Lorentzian half). Axiomatised: the proof routes through
-Brändén–Huh Thm 3.2 and the Schubert variety realisation of §1. -/
+/-- Paper, Theorem 1.1 (Lorentzian half), imported as an axiom rather than derived
+from the inducing-operator development. -/
 axiom theorem_1_1_lorentzian (S : Fin n → Finset (Fin m)) (r : ℕ) (hr : r ≤ m) :
     IsLorentzian (ctPoly S r)
 
-/-- Paper, Theorem 1.1 (volume-polynomial half). Axiomatised: [GHM+25] Thm 1.12. -/
+/-- Paper, Theorem 1.1 (volume-polynomial half), imported as an axiom rather than
+derived from the inducing-operator development. -/
 axiom theorem_1_1_realizable (S : Fin n → Finset (Fin m)) (r : ℕ) (hr : r ≤ m) :
     IsRealizableVolumePolynomial (ctPoly S r)
 

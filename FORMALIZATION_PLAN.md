@@ -1,199 +1,211 @@
-# Formalization Plan: Induced Lorentzian Polynomials ( Eur–Nepal–Qin )
+# Formalization status and remaining plan
 
-Source: `enq-ilavp.pdf` — v2, 8 pages (24 Aug 2026).
-Lean: `leanprover/lean4:v4.30.0-rc2`, Mathlib `452dba9` (master).
+Source: C. Eur, N. Nepal, D. Qin, *Induced Lorentzian and Volume Polynomials*,
+[`enq-ilavp.pdf`](enq-ilavp.pdf), v2, 24 August 2026.
 
-## 1. Source theorems in dependency order
+Code baseline: commit `bdaa2b8`. Lean `v4.36.0-rc2`; Mathlib `7881f45c`.
+This document supersedes the earlier scaffold/milestone plan. It distinguishes what
+Lean actually proves from imported axioms and from statements that still do not match
+the paper.
 
-| # | Paper statement | Lean name (frozen) | Depends on |
-|---|---|---|---|
-| D1 | §1 `C_T(S)` , `Γ_S` , `α ↔_S β` (Def 1.2) | `AdmitsSMatching`, `CT`, `SMatching` | `Fin m`, `Fin n`, `S : Fin n → Finset (Fin m)` |
-| D2 | Thm 1.2 operator `I_S : R[x] → R[y]`, `I_S(x^α/α!)= Σ_{β: α↔β} y^β/β!` | `IS_Operator` | D1 + `MvPolynomial (Fin k) R` basis |
-| D3 | p.2 polymatroid, `rk_P`, `Q(P)`, matroid extra axiom, induced `rk_{I_S(P)}(I)=rk_P(∪_{i∈I} S_i)` | `IsPolymatroid`, `BasePolytope`, `InducedPolymatroid` | D1 |
-| D4 | §2 symbol `sym_T(y,u)=T((x+u)^κ)` and `Prop 2.1` (BH20 Thm 3.2, GHMSW Thm 1.12) | `symbol` , `Prop_2_1` | D2 — *external: import as axiom/opaque* |
-| D5 | Thm 2.2 — `sym_{I_S}` is EGF of linearly-realizable polymatroid on `[m]⊔[n]` | `Theorem_symbol_realizable` | D1–D4 + `Δ^r_[N]`, direct sum, `P` on edges |
-| D6 | Prop 2.3 Hall–Rado for polymatroids (McD75 Thm 2) | `hall_rado_polymatroid` | D3 — *external, axiomatize then prove combinatorial equivalence* |
-| D7 | Thm 1.3 — `I_S` preserves Lorentzian / realizable volume polynomials | `Theorem_1_2` | D5+D4+D6 |
-| D8 | Thm 1.1 — `f_{S,r}= Σ_{T∈binom n r} C_T(S) y^T` is Lorentzian / volume | `Theorem_1_1` | D7 + `elemSym`, multi-affine part, Prop 2.10/3.5 |
-| D9 | §3 `(*)` support property, `A_S : f(x)↦f(A_S y)`, general `A`, Prop 3.1 deformation retract | `Property_star`, `A_S_operator`, `Prop_3_1` | D1–D2 |
-| D10 | Ex 2.5 instability, Ex 3.3, Rem 2.4 r-restricted, Rem 2.6 matroid `C_T(M,S)` | examples | D1–D2 |
+## 1. Current proof map
 
-Math dependencies are linear except D4/D6 are black-box imports. D5 is the heart; everything else is corollary.
+| Paper component | Current declarations/modules | Status and exact remaining gap |
+|---|---|---|
+| Matching statistic, graph and `SMatching` (§1, Def. 1.2) | `AdmitsSMatching`, `CT`, `SMatching`, `fSR`, `smatching_indicator_iff` in `Basic_verified`; `smatching_ind_iff` in `Matching_verified` | Proved infrastructure, including both directions of the squarefree bridge. `Computable` is a separate executable development whose direct equivalence with the abstract definitions is not bridged. |
+| Inducing operator and multi-affine reduction | `IS`, `ISm`, `maf`, `elementary`, `maf_IS_elementary` in `MainTheorem_verified`; `coeff_elemSymm_IS` in `Multiaffine_verified`; bridges in `OperatorCompatibility` and `SymbolOperatorCompatibility` | The polynomial identity `maf (IS S (elementary m r)) = fSR S r` is proved without cited axioms. The later preservation implications are still axiomatized. |
+| Polymatroids and base polytopes (§1) | `Polymatroid_verified`, `DirectSum_verified`, `Theorem22Step_verified` | Basic induced-rank, uniform-rank and two-summand lattice/counting results are proved. Arbitrary finite direct sums of uniforms are separately handled by `Theorem22Core_verified`. |
+| Symbol computation (§2) | `symbol`, `symbolIS_eq`, `symbolIS_eq_latticeEGF` in `Symbol_verified`; `symbolIS_eq_scaled_latticeEGF` and `support_symbolIS` in `SymbolEGF_verified`/`SymbolSupport_verified` | Expanded-symbol and single-set EGF/support identities are proved. This is not yet the polymatroid realization demanded by Theorem 2.2. |
+| Hall–Rado (Prop. 2.3) | `inBase_induced_of_admits` and corrected `mcdiarmid` in `HallRado_feasibility`; `mcdiarmid_deltaRank` in `HallRado_deltaRank` | Easy direction proved and uniform case proved. General converse remains a cited axiom with `hcover`. `HallRado_counterexample` proves the former unguarded statement false. |
+| Theorem 2.2 graph construction | `Theorem22Core_verified`, `Theorem22SymbolLink_verified`, `Theorem22Counterexample_verified` | Arbitrary finite direct sum, incidence cover, both double-weighting directions and forward symbol/base inclusion proved under `LeftCover S`. Full lattice equivalence, uncovered fibres and linear realizability remain open. |
+| Proposition 2.1 | `Prop_2_1_volume` in `Symbol_verified` | Cited axiom only. Its statement omits the paper's homogeneous-preservation hypothesis; it is stronger than its citation. The Lorentzian-side axiom is absent. |
+| Theorem 1.3 | `IS_preserves_lorentzian`, `IS_preserves_realizable`; conditional `Theorem_1_3_of_symbol_volume` | The two global preservation statements are axioms. The latter is a conditional volume-side wrapper on a positive `κ`-box, not a proof of Theorem 1.3. |
+| Theorem 1.1 | `Theorem_1_1` in `MainTheorem_verified`; separate `uniform_case_of_theorem_1_1` in `MatroidBasis` | Conditional assembly from six axioms in the first case and two axioms in the second. The paper theorem is not formally proved. `MainTheorem_verified.Theorem_1_1` also omits `r ≤ m`. |
+| Example 3.1 and matrix composition | `Tmat_mul`, `AS_support_eq_smatching`, `coeff_prod_linForm_ne_zero_iff` in `Sec3_functorial` | Change-of-variables functoriality and the stated squarefree support theorem proved. General-monomial/property `(∗)` assembly is not supplied. |
+| Proposition 3.2, Remark 2.4, Examples 2.5/3.4/3.6 | — | Not formalized. |
+| Remark 2.6 | `MatroidBasis` counting definitions and uniform-matroid comparison | Combinatorial infrastructure exists; general Lorentzian/volume assertions are not proved. Field-dependent realizability is not represented. |
 
-## 2. What Mathlib already has / lacks
+No actual `sorry` or `admit` commands remain. This is separate from the ten remaining
+`axiom` declarations and the opaque predicates.
 
-Has:
-- `MvPolynomial (Fin n) R` with `support : Finset (σ →₀ ℕ)`, `coeff`, `monomial`, `X`, `C`, `Finset.sum`, `Finsupp`, `PDeriv` — sufficient for multidegree polynomials, homogeneous degree filtering, exponential scaling.
-- `Matrix (Fin m) (Fin n) ℕ`, `Finset` lattice, `Fintype (Fin n → ℕ)` via `piFinset`.
-- `Combinatorics.Matroid` (+ Minor, Map, Dual) — but no polymatroid, no `BasePolytope`, no direct sum `Δ^r_[N]`, no linear realizability.
-- No `IsLorentzian`, `IsRealizableVolumePolynomial`, no Hessian-eigenvalue machinery, no stable-polynomial theory.
+## 2. Actual module organization
 
-Decision: define Lorentzian / volume as `opaque` predicates satisfying exactly the imported properties needed for the paper, with `axiom` wrappers for Prop 2.1, EL2024 Cor 1.4, BH20 Thm 2.25/4.6, Prop 2.10, 3.5. This isolates the combinatorial core (D1,D2,D5–D6) which is provable from scratch, and lets the main implications type-check. Later phase can replace opaques by real definitions without changing statement types.
+### Root and import boundary
 
-## 3. Foundational API choices
+`IndLorPoly.lean` has 17 direct imports and 18 project modules in its transitive closure.
+It includes all principal combinatorial, algebraic, symbol/EGF and left-covered
+Theorem 2.2 components. It deliberately excludes:
 
-### 3.1 Carrier for `[m]`,`[n]`
+- `MainTheorem_verified`, `OperatorCompatibility`, and
+  `SymbolOperatorCompatibility`, whose shared environment also contains the six
+  MainTheorem axioms;
+- `HallRado_counterexample` and `Theorem22Counterexample_verified`, standalone
+  regression/counterexample modules.
 
-Keep `Fin m`, `Fin n`. Variables `m n : ℕ` implicit. `S : Fin n → Finset (Fin m)` matches paper `S=(S₁,…,Sₙ)`. Alternative `Matrix Bool` is isomorphic but obscures `S_j` filtering and `E_v` definitions; keep Finset and provide `toBipartiteGraph : SimpleGraph (Fin m ⊕ Fin n)` helper if needed.
+Of the ten explicit axioms in the source tree, four occur in the root's import closure:
+`mcdiarmid`, `Prop_2_1_volume`, `theorem_1_1_lorentzian`, and
+`theorem_1_1_realizable`. The six MainTheorem axioms are opt-in, not silently imported
+by `IndLorPoly`.
 
-### 3.2 `α ↔_S β`
+### Main dependency branches
 
-Current:
-```lean
-def SMatching (α : Fin m → ℕ) (β : Fin n → ℕ) : Prop :=
-  ∃ W : Matrix (Fin m) (Fin n) ℕ,
-    (∀ i j, W i j > 0 → i ∈ S j) ∧
-    (∀ i, (∑ j, W i j) = α i) ∧
-    (∀ j, (∑ i, W i j) = β j)
-```
-This is correct. Add API lemmas: `SMatching.sum_eq` (already in Basic.lean), `SMatching.zero`, symmetry via transpose *not* true (m≠n), `SMatching.mono` w.r.t. edge-superset.
+```text
+Basic_verified ─→ Matching_verified ─→ Multiaffine_verified
+OperatorCommon ─→ Multiaffine_verified / MainTheorem_verified
+Basic_verified + OperatorCommon ─→ MainTheorem_verified
 
-For `C_T(S)` the paper's bijection version: `AdmitsSMatching T B := ∃ f : T ≃ B, ∀ t, f t ∈ S t`. This is the `r=1` slice of `SMatching`; prove bridge lemma `AdmitsSMatching ↔ SMatching (indicator T) (indicator B)` later.
+Multiaffine_verified + MainTheorem_verified ─→ OperatorCompatibility
+Symbol_verified + OperatorCompatibility ─→ SymbolOperatorCompatibility
+Symbol_verified ─→ SymbolEGF_verified ─→ SymbolSupport_verified
 
-Need `Decidable (SMatching S α β)` — brute-force search over bounded `W` (`W i j ≤ min(α i, β j)`). Provide `Fintype` bound `N = Σ α i` as in `matchingBetas`.
+Basic_verified + HallRado_feasibility ─→ Theorem22Core_verified
+Theorem22Core_verified + Symbol_verified ─→ Theorem22SymbolLink_verified
+Theorem22Core_verified ─→ Theorem22Counterexample_verified
 
-### 3.3 Polynomials
+Polymatroid_verified ─→ DirectSum_verified ─→ Theorem22Step_verified
+Polymatroid_verified + DirectSum_verified ─→ Cited
 
-Use `MvPolynomial (Fin m) ℝ` (paper uses `ℝ`, volume over any field — keep `ℝ` for Lorentzian, parameterize volume `R` later). Multidegree exponents are `Fin m →₀ ℕ` (= `Finsupp`). Current code uses `Fin m → ℕ`; add coercion `toFinsupp : (Fin m → ℕ) → Fin m →₀ ℕ` and back for `coeff`/`monomial` API.
-
-`vecFact α = ∏ i, (α i)! : ℝ` — correct, but also need `ℕ` version for divisibility lemmas. Add `vecFact_ne_zero`.
-
-`f_{S,r} : MvPolynomial (Fin n) ℝ` as
-`∑ T ∈ {T : Finset (Fin n) // |T|=r} C (CT S T) * ∏ t∈T, X t`
-current definition via `Finset.univ.filter` is fine; add `f_S_r_coeff` lemma linking `coeff` to `CT`.
-
-### 3.4 Inducing operator
-
-Paper: `I_S(x^α/α!) = Σ_{β: α↔β} y^β/β!`. So `I_S(x^α) = Σ β (α!/β!) y^β`. Current `IS_monomial` is correct.
-
-Full `IS_Operator : MvPolynomial (Fin m) ℝ →ₗ[ℝ] MvPolynomial (Fin n) ℝ` must be built by linear extension of the monomial basis.
-
-Lean recipe:
-- `MvPolynomial` has `Finsupp`-indexed basis `monomial`. Use `Finsupp.linearCombination ℝ (fun d => IS_monomial (toVec d))` or define via `MvPolynomial.lift` from `MvPolynomial.eval₂` universal property. Simpler: `def IS_Operator : … := Finsupp.lsum ℝ … ` composed with `toFinsuppIso : MvPolynomial ≃ₗ Finsupp …`.
-- Must prove `ℚ`-linear and respects finite support; `matchingBetas` finiteness already shows image is polynomial (degree bounded by `Σ α`).
-- Provide `IS_Operator_monomial`, `IS_Operator_C`, `IS_Operator_X_pow`, `IS_Operator_homogeneous`.
-
-Symbol: for `κ : Fin m → ℕ` fixed,
-`sym_IS κ : MvPolynomial (Fin n ⊕ Fin m) ℝ`
-`sym_IS = Σ_{0≤α≤κ} (κ choose α) • IS_Operator (X^α) * u^{κ-α}` with `u` variables `Fin m` second copy. Use disjoint sum `Fin n ⊕ Fin m` and `MvPolynomial.rename` embeddings.
-
-## 4. Proposed module DAG (replaces current 4 files)
-
-```
-IndLorPoly/Basic.lean              — D1: S, Γ_S, AdmitsSMatching, CT, SMatching, sum_eq
-  ↓
-IndLorPoly/Polymatroid.lean        — D3: IsPolymatroid, RankFn axioms, Q(P), Induced, Δ^r, directSum, linearRealizable
-  ↓
-IndLorPoly/Operator.lean           — D2: vecFact, matchingBetas, IS_monomial, IS_Operator (linear), coeff lemmas, support lemmas
-  ↓
-IndLorPoly/Symbol.lean             — κ-box, symbol, symbol_expansion lemma (the displayed sum)
-  ↓
-IndLorPoly/Lorentzian.lean         — opaque IsLorentzian, IsRealizableVolumePolynomial, Prop 2.1 as axioms + derived wrappers
-  ↓
-IndLorPoly/HallRado.lean           — Prop 2.3 statement (axiom + combinatorial reformulation)
-  ↓
-IndLorPoly/SymbolRealizable.lean   — Thm 2.2 proof (the core: build P=⊕ Δ^{κ_i}_{E_{i∈[m]}}, invoke Hall-Rado, double-weight w↔w' argument)
-  ↓
-IndLorPoly/Preservation.lean       — Thm 1.3 from Thm 2.2 + Prop 2.1 + Cor 1.4
-  ↓
-IndLorPoly/MainTheorem.lean        — Thm 1.1 from Preservation + elemSym realizable + multi-affine part preserves
-  ↓
-IndLorPoly/InducingSpace.lean      — §3: A_S, Property (*), Prop 3.1 + Examples 2.5/3.3 as #eval checks
-  ↓
-IndLorPoly.lean (root) — re-exports public API
+HallRado_feasibility ─→ HallRado_deltaRank
+HallRado_feasibility ─→ HallRado_counterexample
 ```
 
-Rationale: each file = one paper section's definitions; consumers only import what they need; cycle-free. Existing `Lorentzian.lean` / `Operator.lean` / `Theorems.lean` map to 3 of these — split `Theorems.lean` into `Preservation` + `MainTheorem`, add `Polymatroid`, `Symbol`, `HallRado`.
+`OperatorCommon` unifies the duplicate `vecFact` and `matchingBetas` needed by
+Multiaffine and MainTheorem. The previous Multiaffine raw-sum `IS_monomial` was renamed
+`IS_monomial_sum` to avoid collision with MainTheorem's theorem `IS_monomial`.
+Compatibility theorems identify the three developments instead of assuming their
+identities.
 
-Public API (frozen statements, types must not change without approval):
-- `SMatching`, `AdmitsSMatching`, `CT`, `f_S_r`, `IS_Operator`, `IsLorentzian`, `IsRealizableVolumePolynomial`, `Theorem_1_1`, `Theorem_1_2` (=Thm 1.3), `Theorem_symbol_realizable`.
+## 3. Trust and source-fidelity obligations
 
-## 5. Milestones (each compiles with `lake build IndLorPoly.<file>`)
+1. **General Hall–Rado needs `hcover`.** Without a cover the literal old axiom was false.
+   The paper's intended graph application does supply the incident-edge cover.
+2. **The printed Theorem 2.2 graph identification has an uncovered-left-vertex issue.**
+   `LeftCover S` is a sufficient explicit condition used by the formal core. The
+   counterexample limits that particular identification; it does not refute Theorem 2.2.
+3. **The MainTheorem `Theorem_1_1` statement omits `r ≤ m`.** It must not silently be
+   quoted as exactly the printed Theorem 1.1.
+4. **Proposition 2.1's volume axiom omits the homogeneous-preservation assumption.**
+   Repair the statement before using it in a source-faithful main chain.
+5. **Field generality is not encoded.** Opaque Lorentzian/volume/realizability predicates
+   are real-only or lack a field parameter, whereas the paper makes claims over fields.
+6. **Opaque predicates are not definitions or unifications.** MainTheorem, Symbol,
+   MatroidBasis and Cited have separate opaque interfaces. `LinearlyRealizable` in
+   `Cited.lean` has no associated closure theorems or axioms.
+7. **The product-form symbol interface is incomplete.** The expansion is proved, but the
+   full operator extension acting trivially on `u` and the corresponding product-form
+   equality are not supplied.
 
-### M1 — Combinatorics (1–2 days)
-- Clean `Basic.lean` already done; add missing lemmas: `SMatching_sum_eq`, `SMatching_iff_exists_weight`, `CT_nonneg`, finiteness of `matchingBetas`, bridge `AdmitsSMatching ↔ SMatching_of_indicator`.
-- Tests: `#eval CT example` on `m=n=2, S=({0},{1})` → `CT {0}=1`, `CT {0,1}=1`; `m=3 n=3 S=(123,123,12)` → `I_S(x123)` manual check yields `((y1+y2+y3)^3 - y3^3)/6`.
+A successful build proves elaboration/kernel checking only. A named theorem can still
+be stronger than the mathematical source or depend on cited axioms.
 
-### M2 — Polymatroid API (2–3 days)
-- Define:
-```lean
-structure IsPolymatroid {E : Type} [Fintype E] (rk : Finset E → ℕ) : Prop where
-  rk_empty : rk ∅ = 0
-  mono : ∀ I J, I ⊆ J → rk I ≤ rk J
-  submod : ∀ I J, rk I + rk J ≥ rk (I ∪ J) + rk (I ∩ J)
-def BasePolytope (rk) : Set (E → ℝ) := {x | (∀ I, ∑ i∈I, x i ≤ rk I) ∧ ∑ i, x i = rk univ}
-def inducedRank (rk : Finset E → ℕ) (Ss : Fin n → Finset E) (I : Finset (Fin n)) : ℕ := rk (I.biUnion Ss)
-def uniformPolymatroid (N r : ℕ) : Finset (Fin N) → ℕ := fun A => if A=∅ then 0 else r
-def directSum ...
-def LinearlyRealizable ...
-```
-- Prove `Δ^r_[N]` is polymatroid and linearly realizable over infinite field (generic embedding — axiomatize existence of generic subspace, state as `axiom uniform_realizable` to avoid linear algebra of generic matrices in M1).
-- Provide `BasePolytope.latticePoints` as `Finset`.
+## 4. Remaining work, in dependency order
 
-### M3 — Operator linearity (2 days)
-- Fill `sorry` in `IS_Operator` via `Finsupp.linearCombination`.
-- Prove `IS_Operator_monomial`, `IS_Operator_C`, `IS_Operator_X_pow`, `IS_Operator_homogeneous`.
-- Define `multiAffinePart : MvPolynomial σ ℝ → MvPolynomial σ ℝ` (keep only squarefree monomials; filter `support` by `∀ s, d s ≤ 1`).
-- Lemma `f_S_r_eq : f_S_r = multiAffinePart (IS_Operator (elemSym m r))` where `elemSym m r = Σ_{B∈binom m r} x^B`.
+### R1. Correct the public statements first
 
-### M4 — Symbol (1–2 days)
-- Fix `κ : Fin m → ℕ`.
-- Define `κ.choose α = ∏ i, Nat.choose (κ i) (α i)` and `uPow`.
-- Define `symbol (κ) (T) = T((x+u)^κ)` expansion lemma.
-- Compute `sym_IS` expansion as displayed paper formula; this is pure algebra, no Lorentzian input.
+- Add the `r ≤ m` hypothesis to the MainTheorem assembly and propagate it to consumers.
+- Restore a precise homogeneous-preservation hypothesis for Proposition 2.1 and prove
+  that the inducing operator satisfies it.
+- Decide whether to implement volume/realizability over an explicit field parameter or
+  narrow the public documentation and claims. Do not widen opaque axioms to arbitrary
+  fields merely to agree superficially with the paper.
+- Reconcile or explicitly bridge the duplicate opaque predicates.
+- Preserve `hcover` in the general Hall–Rado statement.
 
-### M5 — Core proof Thm 2.2 (3–5 days, the project’s real work)
-- State `hall_rado`: `δ ∈ Q(I_E(P)) ↔ ∃ γ∈Q(P), EMatching γ δ`.
-- Construct `E = edges Γ_S`, `Ev`, `P = ⊕_i Δ^{κ_i}_{E_{i∈[m]}}`, `𝓔 = (Ev)_{v∈[m]⊔[n]}`, `I_𝓔(P)`.
-- Formalize double weight argument:
-  - Forward: existence of `w' : E→ℕ` witnessing `α↔_S β` → extend to `w : E→ℕ×ℕ` with `w+w' ∈ Q(P)`, second bullet `Σ_{e∈E_{i∈[m]}} w_e = κ_i - α_i`.
-  - Backward: `w` with three bullets → projection to `w'` witnesses `α↔β` (uses `Q(P)=∏ Q(Δ)` → `Σ (w+w')=κ_i`).
-- Prove `LinearlyRealizable P` → `LinearlyRealizable I_𝓔(P)` (lemma: induced of realizable is realizable — axiomatize or prove from definition of `I_𝓔`).
-- Conclude `sym_IS = EGF (Q(I_𝓔(P)) ∩ ℤ^{m+n})`.
+After this pass, re-run a declaration-by-declaration comparison with the PDF, including
+quantifier order, positivity/box assumptions and coefficient normalization.
 
-### M6 — Preservation + Main (2 days, given opaques)
-- Axioms (with precise citations):
-  - `BH20_Thm_3_2 : IsLorentzian sym_T → PreservesLorentzian T`
-  - `GHMSW_Thm_1_12 : IsRealizableVolume sym_T → PreservesVolume T`
-  - `EL2024_Cor_1_4 : LinearlyRealizable P → IsRealizableVolume (EGF Q(P))`
-  - `BH20_Thm_4_6 : IsRealizableVolume → IsLorentzian`, `BH20_Thm_2_25`, `GHMSW_Prop_2_10`, `BH20_Cor_3_5` (multi-affine part preserves).
-- Prove `Theorem_1_2` (Thm 1.3) from M5 + axioms.
-- Prove `Theorem_1_1` : `elemSym m r` is realizable volume (axiom: Schubert variety), apply M6, then multi-affine part.
+### R2. Complete the Theorem 2.2 lattice-point equivalence
 
-### M7 — §3 + Examples (1–2 days, optional)
-- Define `A_S : Matrix (Fin m) (Fin n) ℝ` with columns `e_{S_j}`, `A_S_op f = f(A_S·y)`.
-- Prove `support (A_S_op (X^α)) = support (IS_Operator (X^α))` and coefficient formula `coeff = number of weightings`.
-- `Prop 3.1` deformation retract: symbol with `c^q` coefficients, using `BH20 Prop 3.25` as axiom.
-- Examples: compute `IS(x1x2x3)` for `S=(123,123,12)` and verify non-stable witness via numeric `Complex` evaluation; `S=(1,2,12)` product-equality for `A`.
+Under `LeftCover S`, the needed ingredients now exist:
 
-## 6. What to assume vs. prove
+1. `smatching_iff_exists_graph_base_ematching` gives the double-weighting equivalence.
+2. `incident_cover` supplies the cover required by corrected Hall–Rado.
+3. `inBase_induced_iff` supplies the missing reverse implication, but remains dependent
+   on the cited general `mcdiarmid` axiom.
+4. `inBase_induced_of_mem_symLattice` already proves the forward inclusion for symbol
+   lattice points.
 
-Prove in Lean: D1 bridge lemmas, D2 finiteness/linearity, D5 combinatorial double-weight (bulk of work). The paper’s 2-page proof of Thm 2.2 is self-contained given Prop 2.3.
+Assemble these into the reverse inclusion and the full `symLattice`/induced-base
+identification under explicit hypotheses. Separately handle empty left fibres: either
+prove the needed degenerate cases directly or modify the construction with a source-
+faithful justification, not just an added assumption to the final theorem.
 
-Assume (axiom/opaque with citation):
-- Lorentzian / volume definitions + all preservation implications (Prop 2.1 family). Reason: requires Hessian spectral theory + Chow rings + intersection theory not in Mathlib; formalizing them is a separate project comparable to the paper.
-- Prop 2.3 Hall–Rado for polymatroids — can be proved combinatorially but is an imported theorem (McD75); treat as axiom with explicit reduction to needed corollary.
-- Realizability of `Δ^r` via generic embedding and of `elemSym` via Schubert — need algebraic geometry.
+Then combine the identification with `symbolIS_eq_scaled_latticeEGF` and
+`support_symbolIS`, respecting the `Sum.elim`/`pairExponent` variable packaging and the
+`vecFact κ` scalar.
 
-Tag each `axiom` with `-- Axiom from [BH20, Thm X]` so later replacement is tracked.
+### R3. Formalize linear realizability and the EGF consequence
 
-## 7. Verification
+The present `LinearlyRealizable` opaque predicate is only a placeholder. Required work:
 
-- `lake build` gate: each milestone file builds; final `lake build IndLorPoly` succeeds with `sorry` only inside clearly marked axioms/examples, `0 sorry` in M5 core.
-- `#eval` sanity checks on small `m,n` for `CT`, `SMatching`, `IS_monomial` vs hand-computed paper examples (2.5, 3.3).
-- Statement audit: run `lean-statement-audit` on `Theorem_1_1`, `Theorem_1_2`, `SMatching`, `IS_Operator` against paper definitions (quantifiers, carriers `ℝ` vs field, `ℕ` vs `ℤ≥0`, `Finset` vs set).
-- No hidden `sorry` in statement types: every theorem’s `Prop` mentions only `IsLorentzian`, `IsRealizableVolumePolynomial`, `SMatching`.
+- define linear realizability over a field by subspaces and projection images, including
+  finite-dimensional/rank bookkeeping and degenerate fibres;
+- prove uniform polymatroids and their direct sums realizable by diagonal embeddings;
+- prove preservation under the induced incident construction;
+- connect the lattice EGF to realizable volume polynomials via [EL24, Cor. 1.4 &
+  Remark 3.21], either as an explicitly trusted input or a formal development.
 
-## 8. Open questions for owner
+This is not complete until the resulting statement includes the field and scaling
+conventions actually used by the symbol interface.
 
-1. Keep `ℝ` for Lorentzian but volume polynomials over arbitrary field `k`? Paper proves over any field; Lean could param `R : Type [Field]` for `IsRealizableVolumePolynomial R` — do you want the extra generality or specialization to `ℝ` first?
-2. Model `Γ_S` as `Matrix Bool` vs `Finset` vs `SimpleGraph (Fin m ⊕ Fin n)`? Current Finset is minimal; `SimpleGraph` gives edge API for free.
-3. Replace opaques by real Lorentzian definition later? If yes, plan a sub-project importing `Mathlib.Analysis.Convex` + Hessian.
-4. File granularity: keep `Basic.lean` as one file or split `Matching.lean` + `CT.lean`? Current DAG keeps `Basic` small (<200 lines).
+### R4. Replace the main-theorem axioms
 
-## 9. Next action (if approved)
+- Derive symbol realizability/Lorentzianity from R2–R3.
+- Use corrected Proposition 2.1 inputs to replace both `IS_preserves_*` axioms.
+- Only then reassemble the source-faithful Theorem 1.1 from `maf_IS_elementary`,
+  elementary-symmetric realizability and multi-affine preservation.
+- Decide which genuinely external Schubert/intersection-theory results remain cited
+  axioms and keep them distinct from proved combinatorial cores.
+- Either prove the general Hall–Rado converse or leave it as an explicitly cited input;
+  do not describe its corollaries as axiom-free.
 
-1. Copy this plan to `FORMALIZATION_PLAN.md`.
-2. Generate boilerplate `IndLorPoly/Polymatroid.lean`, `IndLorPoly/Symbol.lean`, `IndLorPoly/HallRado.lean` with `sorry`-free axiom stubs and `#eval` examples.
-3. Fill `IS_Operator` `sorry` and prove `SMatching_sum_eq` already done; add `CT ↔ SMatching` bridge.
-4. Schedule M5 deep dive.
+### R5. Extend secondary results and examples
+
+- Generalize the squarefree `AS` support computation as needed for the full property
+  `(∗)` claim.
+- Formalize Proposition 3.2's coefficient-powering construction with a precise
+  [BH20, Proposition 3.25] interface.
+- Add the restricted matching variant, general Remark 2.6, and the remaining examples.
+- Bridge the executable `Computable` layer to the abstract definitions; optionally
+  strengthen Example 1.4 evaluations to kernel `decide` proofs.
+
+## 5. Verification gates
+
+For each landed result:
+
+1. Compile the changed module and all downstream consumers.
+2. Rebuild the root after import changes. In an environment with the pinned toolchain,
+   run `lake build`; record the toolchain used.
+3. Do not rely on a historical green root build as evidence for new changes.
+4. Check `#print axioms` for each claimed main declaration. Distinguish standard logical
+   axioms from the ten project axioms and any later additions.
+5. Check that no `sorry` or `admit` commands were introduced:
+
+   ```bash
+   rg -n '^\s*(sorry|admit)\b' IndLorPoly.lean IndLorPoly -g '*.lean'
+   rg -n '^axiom ' IndLorPoly.lean IndLorPoly -g '*.lean'
+   ```
+
+6. Recheck statement fidelity independently from compilation.
+7. Test uncovered/empty fibres and other degenerate cases, not only positive examples.
+8. Check documentation links and names against the declarations that actually exist.
+
+The latest full verification used direct Lean 4.33.1 commands against `/opt/mathlib`
+because the pinned 4.36.0-rc2 executable was unavailable in the VM. All 23 submodules,
+the root and the axiom audits passed. This is not a claim that the pinned `lake build`
+was run for those changes.
+
+## 6. Design decisions to re-evaluate deliberately
+
+The current implementation uses `Fin m`/`Fin n`, `Finset` for incidence, a subtype of
+graph edges, `MvPolynomial`, and divided-power normalization. Those choices are working
+and need not be changed incidentally. The following remain substantive maintainer
+choices, not completed decisions implied by compilation:
+
+- genuine Lorentzian/volume definitions versus a documented external-library interface;
+- arbitrary-field support versus an explicitly real-only development;
+- proving general Hall–Rado versus retaining a corrected cited axiom;
+- unifying all duplicated polymatroid/statistic definitions versus maintaining explicit
+  compatibility bridges;
+- the source-faithful treatment of empty left fibres in Theorem 2.2;
+- whether/when to change the pinned build environment (separate from proof work).

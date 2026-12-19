@@ -13,20 +13,17 @@ This file formalizes the operator-theoretic content of §3 of the paper:
   Theorem `Tmat_mul` records that `M ↦ Tmat M` is a functor: `Tmat (M₁ * M₂)` is the
   composite `Tmat M₁` after `Tmat M₂`.  This is the precise sense in which the
   change-of-variables operator is compatible with composing bipartite graphs
-  (contrast with Example 3.6 for `I_S`, see `Sec3Examples.lean`).
-* `coeff_prod_linForm_ne_zero_iff` — the combinatorial heart of Example 3.1: the
-  coefficient of `y^β` in a product of nonnegative linear forms is nonzero exactly
-  when `β` is the degree vector of a choice of one variable per factor with a
-  nonzero coefficient.
-* `AS_support` — consequently the support of `AS (x^A)` for a squarefree monomial is
+  (contrast with the paper's Example 3.6 for `I_S`, not formalized here).
+* `prod_linForm`, `coeff_prod_linForm`, `coeff_prod_linForm_ne_zero_iff` — expansion
+  of a product of linear forms and the nonvanishing criterion for nonnegative forms.
+* `exists_choice_iff_exists_weighting` — the exact translation between choices of
+  variables and natural-valued incidence matrices.
+* `AS_support_eq_smatching` — the support of `AS (x^A)` for a squarefree monomial is
   exactly the set of degree vectors of `S`-matchings of `A`, matching the support of
   `I_S (x^A)`.  (Coefficients differ: for `AS` they count weightings, for `I_S` they
   only detect existence, cf. Example 3.1 and Example 3.4.)
-* `coeffPow`, `symCoeffPow` — the coefficient-powering family of Proposition 3.2,
-  which deformation retracts the space `I_S` of operators with Lorentzian symbol and
-  property (∗) onto `I_S` itself.  The endpoint identities `prop32_zero` and
-  `prop32_one` are proved; the preservation of Lorentzianity along the family is the
-  external result [BH20, Proposition 3.25], recorded as `bh20_powCoeff`.
+
+Proposition 3.2, Example 3.4 and Example 3.6 are not formalized in this file.
 -/
 import Mathlib
 

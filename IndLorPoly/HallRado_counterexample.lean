@@ -6,7 +6,7 @@ open scoped BigOperators
 
 namespace IndLorPoly.HallRado
 
-/-- The proposition asserted by the current unguarded `mcdiarmid` axiom. -/
+/-- The unguarded proposition asserted before `mcdiarmid` was repaired with `hcover`. -/
 def UncoveredMcDiarmidStatement : Prop :=
   ∀ {E L : Type} [Fintype E] [DecidableEq E] [Fintype L] [DecidableEq L]
     (rk : Finset E → ℕ), IsPolyRank rk → ∀ (ℰ : L → Finset E) (δ : L → ℕ),

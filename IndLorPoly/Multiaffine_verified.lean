@@ -160,7 +160,7 @@ noncomputable def elemSymm (r : ℕ) : MvPolynomial (Fin m) ℝ :=
 /-- **The multi-affine part of `I_S(e_r)` is `f_{S,r}`**, in coefficient form: the
 coefficient of `y^T` in `I_S(∑_{|B|=r} x_B)` is `C_T(S)`.
 
-Together with `IndLorPoly.Theorems` this is the content of the reduction of
+Together with `IndLorPoly.MainTheorem_verified` this is the content of the reduction of
 Theorem 1.1 to Theorem 1.3 stated in the proof of Theorem 1.1. -/
 theorem coeff_elemSymm_IS (r : ℕ) {T : Finset (Fin n)} (hT : T.card = r) :
     (∑ B ∈ Finset.univ.powersetCard r, IS_monomial_sum S (ind B)).coeff (toF (ind (m := n) T)) = (CT S T : ℝ) := by

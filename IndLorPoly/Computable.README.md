@@ -1,37 +1,66 @@
-# D8 (member m8): executable layer + computed certification for §1
+# Executable matching computations for §1
 
-File: `IndLorPoly/Computable.lean` — 175 lines, compiles with `lean` against Mathlib 4.33.1
-(`lean IndLorPoly/Computable.lean`: 0 errors, 0 sorries).  No axioms.
+Source: [`Computable.lean`](Computable.lean), in namespace `IndLorPoly.Computable`.
+At `bdaa2b8` this module is imported by the [library root](../IndLorPoly.lean). It imports
+`Mathlib` directly and does not import `Basic_verified`; consequently its `CT` and
+`AdmitsSMatching` are separate from the declarations of the same names in `IndLorPoly`.
 
-## Definitions (computable transcription of §1)
-- `Seq m n := Fin n → Finset (Fin m)` — the sequence S = (S_1..S_n) of subsets of [m].
-- `gammaEdge`, `gammaEdges` — Γ_S, `i -- j ↔ i ∈ S_j` (Def. 1.2), as a `Finset` of positions.
-- `AdmitsSMatching S T B` — injective `f : [m] → [n]`, injective on B, `f i ∈ T`, `i ∈ S (f i)`.
-- `CT S T` — `#(univ.powersetCard T.card).filter (AdmitsSMatching S T)`.
-- `matricesRowBounded α`, `SMatch S α` — all weight matrices with row sums α supported on E(Γ_S).
-- `colSum`, `smatchBetas S α` — β with `α ↔_S β` (Def. 1.2).
+## Definitions
 
-## Proved (sorry-free)
-- `mem_CT_iff`  : specification of `CT` (counts exactly the |T|-subsets admitting a matching).
-- `CT_le_choose`: `CT S T ≤ m.choose T.card`.
-- `CT_eq_zero_iff`, `CT_pos_iff` : vanishing / positivity criteria.
-- `admitsSMatching_mono`, `CT_mono` : monotonicity in S.
-- `mem_SMatch` : completeness of the bounded enumeration (every weighting is listed: `w i j ≤ α i`).
-- `sum_colSum` : `∑_j colSum w j = ∑_i ∑_j w i j` (support property `(*.1)`, `∑β = ∑α`).
-- `mem_gammaEdges`.
+* `Seq m n := Fin n → Finset (Fin m)` represents `S = (S₁, …, Sₙ)`.
+* `gammaEdge` and `gammaEdges` describe the bipartite graph `Γ_S`, with an edge `(i,j)`
+  exactly when `i ∈ S j`; `mem_gammaEdges` is the membership specification.
+* `AdmitsSMatching S T B` uses a function `f : Fin m → Fin n` which is injective on `B`
+  and, for every `i ∈ B`, satisfies `f i ∈ T` and `i ∈ S (f i)`. This is an
+  injective-partial-map presentation, not syntactically the bijection presentation in
+  `Basic_verified`.
+* The **noncomputable** `CT S T` counts the filtered `T.card`-subsets of `Fin m`. It is
+  not a computable evaluator for the abstract matching statistic.
+* `matricesRowBounded α` bounds each entry in row `i` by `α i`. `SMatch S α` retains
+  matrices with the required row sums and graph support; `colSum` gives their column-sum
+  vectors and `smatchBetas S α` is the image of `SMatch S α` under `colSum`.
 
-## Computed (`#eval`, Example 1.4: S = ({1,2,3,4},{2,3},{3,4}))
-- `#(gammaEdges ex14) = 8`
-- `#(SMatch ex14 (0,2,2,1)) = 36`  (weight matrices with row sums (0,2,2,1))
-- `#(smatchBetas ex14 (0,2,2,1)) = 17` (distinct β matched to (0,2,2,1))
-- `#(SMatch ... filtered to colSum = (2,2,1)) = 5`
+Thus the executable weight-matrix enumeration and the noncomputable `CT` counter should
+not be described as one uniformly computable development.
 
-The last value certifies the paper's Example 1.4, which exhibits *two distinct* S-matchings
-witnessing `(0,2,2,1) ↔ (2,2,1)`; there are in fact 5.
+## Proved results
 
-## Not done / next
-- The four `#eval` outputs are computed, not kernel-`decide`-proved; turning them into
-  `example : ... = 5 := by decide` (or `native_decide`) is mechanical but was not finished.
-- The paper-faithful statement "`AdmitsSMatching S T B` ↔ ∃ bijection μ : B ≃ {t // t ∈ T} with
-  μ(i) ∈ S_i" (needs `B.card = T.card`, `Equiv.ofBijective`) is not yet proved.
-- See the swarm board for the general §1/§2 theorems (other members).
+The file contains no `axiom` declarations or `sorry` commands. Its proved specifications
+and bookkeeping lemmas are:
+
+* `mem_CT_iff`, `CT_le_choose`, `CT_eq_zero_iff`, and `CT_pos_iff` for the filtered count;
+* `admitsSMatching_mono` and `CT_mono` for monotonicity in `S`;
+* `mem_matricesRowBounded` and `mem_SMatch`, including completeness of the finite matrix
+  enumeration for every matrix with the prescribed row sums and support;
+* `sum_colSum`, the double-counting identity behind equality of total row and column sums.
+
+Representative theorem audits report only `propext`, `Classical.choice`, and `Quot.sound`;
+there is no additional project-specific axiom in this module.
+
+## Example 1.4: evaluated, not theorem-certified
+
+For `ex14`, `ex14α = ![0,2,2,1]`, and `ex14β = ![2,2,1]`, the four `#eval` commands at the
+end of the source print:
+
+```text
+8
+36
+17
+5
+```
+
+In order, these are the number of graph edges, matrices in `SMatch`, distinct column-sum
+vectors in `smatchBetas`, and matrices whose column sum is exactly `ex14β`. In particular,
+there are five matrices with the paper's displayed degree pair, not merely the two examples
+shown in the paper.
+
+These are Lean evaluator outputs, **not** proved equalities. No `decide` or `native_decide`
+theorem certifies them, and no theorem identifies this module's injective-partial-map
+`AdmitsSMatching` with the bijection-based definition in `Basic_verified`. Such equivalence
+and kernel-checked example theorems remain available follow-up work, not completed results.
+
+## Build scope
+
+Use the repository-pinned Lean 4.36.0-rc2 and Mathlib `7881f45c` for supported builds.
+The validation accompanying this documentation used direct `lean -o` with Lean 4.33.1;
+it did not establish a fresh build with the pinned toolchain or `lake build`.

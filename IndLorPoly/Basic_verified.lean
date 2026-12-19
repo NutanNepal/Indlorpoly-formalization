@@ -20,7 +20,7 @@ This file formalizes the combinatorial definitions of §1 of Eur–Nepal–Qin
 The main new content here is `smatching_indicator_iff`: for *squarefree* degree vectors
 `α = 1_B`, `β = 1_T` an `S`-matching exists **iff** the set `B` admits an `S`-matching from
 `T`. This is exactly what identifies the multi-affine part of `I_S(∑_{|B|=r} x^B)` with
-`f_{S,r}` (see `IndLorPoly.Main`), i.e. the deduction of Theorem 1.1 from Theorem 1.3.
+`f_{S,r}` (see `IndLorPoly.MainTheorem_verified`), i.e. the deduction of Theorem 1.1 from Theorem 1.3.
 -/
 
 open MvPolynomial Finsupp

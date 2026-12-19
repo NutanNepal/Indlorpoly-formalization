@@ -11,17 +11,12 @@ if there are `k`-vector spaces `V_1, …, V_m` and a subspace
   `rk_P(A) = dim(image of L under the projection π_A : V_{[m]} → V_A)`
   for all `A ⊆ [m]`, where `V_A := ⨁_{j∈A} V_j`.
 
-The linear algebra behind this predicate (dimension counts of images of a fixed
-subspace under varying projections) is developed nowhere in §1–3 of the paper
-and is orthogonal to the combinatorial content we formalize.  Following the
-instruction to axiomatize external deep results rather than reprove them, we
-introduce the predicate `LinearlyRealizable` as an `opaque` constant and record
-the four facts the paper *cites* about it.  Every one of them is marked
-`AXIOM (cited)` with its place in the paper.
-
-Remark (point of honesty): `isPolymatroid_of_linearlyRealizable` is *provable*
-from `Submodule.finrank_sup_add_finrank_inf_eq`; we leave it as a citation
-because the dimension bookkeeping is not part of this file's assignment.
+The repository currently records only this mathematical interface as an opaque
+predicate.  It does **not** define linear realizability by vector spaces, parameterize
+it by a field, or prove the uniform, induced and direct-sum closure facts used in the
+paper's proof of Theorem 2.2.  Earlier unused axioms for those facts were removed;
+they are not silently restored here.  Consequently this module is a placeholder for
+the realizability layer, not a formalization of it.
 -/
 import IndLorPoly.Polymatroid_verified
 import IndLorPoly.DirectSum_verified

@@ -2,11 +2,12 @@
 The combinatorial core of Eur--Nepal--Qin, Theorem 2.2.
 
 This file deliberately does not use `HallRado.mcdiarmid` or
-`HallRado.inBase_induced_iff`: the former at HEAD 9ab56b3 lacks its cover
-hypothesis.  The proved endpoint is the equivalence between an S-matching and
-an edge matching from a lattice point of the direct sum of uniform
-polymatroids.  Thus the only remaining combinatorial input is the correctly
-stated Hall--Rado theorem.
+`HallRado.inBase_induced_iff`: it isolates the component that needs neither the cited
+general converse nor its cover hypothesis.  The proved endpoint is the equivalence
+between an S-matching and an edge matching from a lattice point of the direct sum of
+uniform polymatroids.  Thus the full lattice-point equivalence still requires the
+correctly stated general Hall--Rado converse; linear realizability is separate remaining
+work.
 -/
 import IndLorPoly.Basic_verified
 import IndLorPoly.HallRado_feasibility

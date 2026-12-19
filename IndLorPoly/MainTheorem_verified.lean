@@ -17,7 +17,8 @@ This file formalizes §1–2 of Eur–Nepal–Qin, arXiv 2605.05319v2:
 * `maf`: the multi-affine projection (keep only squarefree monomials);
 * `elementary m r`: the elementary symmetric polynomial `∑_{B ∈ binom([m],r)} x^B`;
 * `maf_IS_elementary`: **the deduction step of Theorem 1.1**, namely
-  `maf (I_S (∑_{|B|=r} x^B)) = f_{S,r}`, proved from the 0-1 bridge of `IndLorPoly.Basic`;
+  `maf (I_S (∑_{|B|=r} x^B)) = f_{S,r}`, proved from the 0-1 bridge of
+  `IndLorPoly.Basic_verified`;
 * the external inputs (Brändén–Huh 2020, GHM+ 2025, Schubert varieties) are isolated as
   explicitly documented `axiom`s at the end of the file, and Theorem 1.1 is deduced from them
   together with `maf_IS_elementary`.
@@ -26,8 +27,9 @@ This file formalizes §1–2 of Eur–Nepal–Qin, arXiv 2605.05319v2:
 
 * [BH20] P. Brändén, J. Huh, *Lorentzian polynomials*, Ann. of Math. 192 (2020), Theorem 3.2,
   Corollary 3.5 (multi-affine part of a Lorentzian polynomial is Lorentzian).
-* [GHM+25] Goodman–Huh–Mészáros–et al., *Volume polynomials*, Theorem 1.12, Corollary 3.3,
-  Proposition 2.10 (multi-affine part preserves realizability).
+* [GHM+25] L. Grund, J. Huh, M. Michałek, H. Süss, B. Wang, *Linear operators preserving
+  volume polynomials*, Theorem 1.12, Corollary 3.3, Proposition 2.10 (multi-affine part
+  preserves realizability).
 * [Huh26] J. Huh, survey, Example 3.5 (Schubert variety realization of the elementary symmetric
   polynomial).
 -/
@@ -397,9 +399,15 @@ axiom IS_preserves_lorentzian (S : Fin n → Finset (Fin m)) {f : MvPolynomial (
 axiom IS_preserves_realizable (S : Fin n → Finset (Fin m)) {f : MvPolynomial (Fin m) ℝ}
     (hf : IsRealizableVolumePolynomial f) : IsRealizableVolumePolynomial (IS S f)
 
-/-- **Theorem 1.1**, deduced from Theorem 1.3, [BH20, Cor 3.5], [GHM+ 25, Cor 3.3] and the
-Schubert-variety realization of the elementary symmetric polynomial, via the identity
-`f_{S,r} = maf (I_S (elementary m r))` proved above. -/
+/-- **Conditional Theorem 1.1 interface**, deduced from the axiomatized Theorem 1.3,
+[BH20, Cor 3.5], [GHM+ 25, Cor 3.3] and the Schubert-variety realization of the
+elementary symmetric polynomial, via the identity `f_{S,r} = maf (I_S (elementary m r))`
+proved above.
+
+This is not a formal proof of the paper's Theorem 1.1: the required Theorem 1.3 inputs
+remain axioms.  Statement fidelity also remains open: the paper assumes `0 ≤ r ≤ m`,
+whereas this interface quantifies over every `r`, and the opaque volume predicate is
+real-only rather than parameterized by the fields allowed by the paper. -/
 theorem Theorem_1_1 (S : Fin n → Finset (Fin m)) (r : ℕ) :
     IsLorentzian (fSR S r) ∧ IsRealizableVolumePolynomial (fSR S r) := by
   rw [← maf_IS_elementary S r]

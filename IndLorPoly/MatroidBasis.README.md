@@ -1,73 +1,70 @@
-# Matroid basis version of the inducing operator (paper Remark 2.6)
+# Matroid-basis matching polynomials
 
-Direction: **Remark 2.6 (matroid basis version)**, built on Mathlib's `Matroid` API.
+Source: [`MatroidBasis.lean`](MatroidBasis.lean), namespace `IndLorPoly.MatroidBasis`.
+The module is already integrated into the [library root](../IndLorPoly.lean) at `bdaa2b8`;
+it is not a file awaiting a drop-in installation. It imports selected Mathlib matroid and
+multivariate-polynomial modules and no other `IndLorPoly` source file.
 
-File: `IndLorPoly/MatroidBasis.lean` (399 lines, namespace `IndLorPoly.MatroidBasis`).
-Self-contained: imports only Mathlib, no dependency on the repo's `IndLorPoly.*` files.
-To integrate, drop the file into `IndLorPoly/` and add `import IndLorPoly.MatroidBasis`
-to `IndLorPoly.lean`.
+## Proved combinatorics and polynomial bookkeeping
 
-## Verified
+The file introduces its own finite-set and matching API, independent of `Basic_verified`:
 
-```
-$ lean IndLorPoly/MatroidBasis.lean
-$ echo $?
-0
-```
-No `sorry`, no warnings. Axiom audit (`.scratch/audit.lean`):
-
-* `isMultiaffine_fMatroid`, `fMatroid_eq_sum_univ`, `fMatroid_loopyOn_zero`,
-  `card_eq_baseCard_of_ctMatroid_ne_zero`:
-  `[propext, Classical.choice, Quot.sound]` — no extra axioms.
-* `uniform_case_of_theorem_1_1`:
-  `[propext, Classical.choice, Quot.sound, theorem_1_1_lorentzian, theorem_1_1_realizable]`
-  — exactly the two marked paper axioms (Theorem 1.1 itself).
-
-## Content and paper correspondence
-
-| Lean | Paper |
+| Declarations | Content |
 |---|---|
-| `basesFinset M`, `mem_basesFinset` | bases of `M` as a `Finset (Finset (Fin m))` (paper §1, "matroid on `[m]`") |
-| `baseCard M`, `card_eq_baseCard` | `rank M`: all bases have the same cardinality (Mathlib `Matroid.IsBase.ncard_eq_ncard_of_isBase`) |
-| `baseCard_le` | `rank M ≤ m` |
-| `AdmitsSMatching S T B`, `AdmitsSMatching.card_eq` | "there is a bijection `μ : T → B` with `μ(t) ∈ S_t`" (§1) |
-| `ct S T` | `C_T(S)` (§1) |
-| `ctMatroid M S T` | `C_T(M,S)` of Remark 2.6: only bases of `M` are counted |
-| `ctMatroid_le_ct` | bases are a subfamily of all subsets |
-| `card_eq_baseCard_of_ctMatroid_ne_zero` | a matched basis has `|T| = rank M` |
-| `squarefreeMon T`, `ctPoly S r` | `y^T = ∏_{t∈T} y_t` and `f_{S,r} = Σ_{T∈binom([n],r)} C_T(S) y^T` |
-| `fMatroid M S r` | `Σ_{T∈binom([n],r)} C_T(M,S) y^T` (Remark 2.6) |
-| `fMatroid_eq_zero_of_ne_baseCard`, `fMatroid_eq_zero_of_lt` | the polynomial lives in degree `rank M` only; `r > m` gives `0` |
-| `ctPoly_eq_zero_of_lt`, `ct_eq_zero_of_lt` | Theorem 1.1's hypothesis `r ≤ m` is automatic |
-| `ctMatroid_eq_ct`, `fMatroid_eq_ctPoly` | for the uniform matroid `U_{r,m}` Remark 2.6 *is* Theorem 1.1 |
-| `IsMultiaffine`, `degreeOf_squarefreeMon_le_one`, `coeff_squarefreeMon_eq_zero`, `isMultiaffine_ctPoly`, `isMultiaffine_fMatroid` | both polynomials are multi-affine: no variable occurs squared |
-| `fMatroid_eq_sum_univ` | the constraint `|T| = rank M` is vacuous, so the matroid polynomial is a free sum over all `T` |
-| `ctMatroid_mono` | monotonicity for `M` whose bases are bases of `N` |
-| `basesFinset_loopyOn`, `baseCard_loopyOn`, `ctMatroid_loopyOn_empty`, `fMatroid_loopyOn_zero` | worked example: the rank-zero matroid gives `f_{S,0}`-analogue `= 1` |
+| `basesFinset`, `mem_basesFinset`, `basesFinset_nonempty` | Finite enumeration of matroid bases. |
+| `baseCard`, `card_eq_baseCard`, `baseCard_le` | Common basis cardinality and its bound by the ground-set size. |
+| `AdmitsSMatching`, `AdmitsSMatching.card_eq` | A bijection `T ≃ B` respecting `S`, and its cardinality consequence. |
+| `ct`, `ctMatroid`, `ctMatroid_le_ct` | Counts over arbitrary finite sets and over matroid bases. |
+| `card_eq_baseCard_of_ctMatroid_ne_zero`, `ctMatroid_eq_zero_of_card_ne_baseCard` | Vanishing away from the matroid rank. |
+| `squarefreeMon`, `ctPoly`, `fMatroid` | Square-free monomials and the two coefficient-assembled polynomials. |
+| `fMatroid_eq_zero_of_ne_baseCard`, `fMatroid_eq_zero_of_lt` | Wrong-degree vanishing, including `m < r`. |
+| `ctMatroid_eq_ct`, `fMatroid_eq_ctPoly` | Equality with the unrestricted count in the explicitly assumed uniform-basis case. |
+| `IsMultiaffine`, `degreeOf_squarefreeMon_le_one`, `coeff_squarefreeMon_eq_zero`, `isMultiaffine_ctPoly`, `isMultiaffine_fMatroid` | Multi-affinity of both polynomials. |
+| `ct_eq_zero_of_lt`, `ctPoly_eq_zero_of_lt` | Vanishing above the ground-set size. |
+| `fMatroid_eq_sum_univ` | Removal of the redundant cardinality filter at `r = baseCard M`. |
+| `ctMatroid_le_ct_real`, `ctMatroid_mono` | Count domination and monotonicity under inclusion of basis families. |
+| `basesFinset_loopyOn`, `baseCard_loopyOn`, `ctMatroid_loopyOn_empty`, `ctMatroid_loopyOn_ne_empty`, `fMatroid_loopyOn_zero` | The rank-zero `loopyOn` computation. |
 
-## Axiomatised (marked, with citations)
+These proof bodies contain no `sorry` commands. Audits of representative results such as
+`isMultiaffine_fMatroid`, `fMatroid_eq_sum_univ`, and `fMatroid_loopyOn_zero` report only
+`propext`, `Classical.choice`, and `Quot.sound`.
 
-`IsLorentzian` and `IsRealizableVolumePolynomial` are `opaque` predicates, mirroring
-`IndLorPoly/Lorentzian.lean`. Four axioms, all of them paper citations:
+## Exactly two cited axioms—and no general Remark 2.6 proof
 
-1. `theorem_1_1_lorentzian` — Theorem 1.1, Lorentzian half (Brändén–Huh Thm 3.2 + the
-   Schubert-variety argument of §1).
-2. `theorem_1_1_realizable` — Theorem 1.1, volume-polynomial half ([GHM+25] Thm 1.12).
-3. `remark_2_6_lorentzian` — Remark 2.6, Lorentzian half (deduced in the paper from
-   Theorem 1.2).
-4. `remark_2_6_realizable` — Remark 2.6, volume-polynomial half.
+The module declares two opaque, real-coefficient predicates:
 
-`uniform_case_of_theorem_1_1` shows the matroid axioms are consistent with axioms 1–2:
-restricted to the uniform matroid, the matroid statement is *proved* from Theorem 1.1
-rather than assumed.
+* `IsLorentzian`;
+* `IsRealizableVolumePolynomial`.
 
-## Remaining work
+It then declares **exactly two** project-specific axioms:
 
-* Realizability in Remark 2.6 is stated for a field of the same characteristic as a
-  realization of `M`; the current axiom records only the Lorentzian- and
-  `ℝ`-realizability halves.
-* `Nat.card`-vs-`Finset.card` bookkeeping is done with `Finset` counters; the abstract
-  `IndLorPoly.CT` of `Basic.lean` is `Nat.card`-based. The two agree, but the bridge lemma
-  between `IndLorPoly.CT S T` and `ct S T` is not in this file (it needs `Basic.lean`,
-  which lives outside this directory and is still being edited).
-* The `r`-restricted variant (Remark 2.4 of the `.tex` draft) is not covered.
+1. `theorem_1_1_lorentzian`, for `ctPoly S r`, with hypothesis `hr : r ≤ m`;
+2. `theorem_1_1_realizable`, for the same polynomial and hypothesis.
+
+There are no declarations named `remark_2_6_lorentzian` or `remark_2_6_realizable`.
+The earlier four-axiom description is therefore false for the current source.
+
+`uniform_case_of_theorem_1_1` combines `fMatroid_eq_ctPoly` with the two cited Theorem 1.1
+axioms. Its axiom audit contains exactly those two additional axioms in addition to the
+standard three. It is a **uniform-matroid consequence of axioms**, not a proof of general
+Remark 2.6 and not independent evidence for Theorem 1.1.
+
+No general theorem says that `fMatroid M S (baseCard M)` is Lorentzian or a realizable
+volume polynomial. The opaque predicates are not mathematical definitions and are
+specialised to `ℝ`, not parameterised by the fields occurring in the paper. General matroid
+Lorentzianity, characteristic-sensitive realizability, and the `r`-restricted variant all
+remain unfinished.
+
+## Namespace and bridge limitations
+
+`AdmitsSMatching`, `ct`, and `ctPoly` in this namespace are distinct from the matching and
+counting API in `Basic_verified`; in particular, `ct` is not `IndLorPoly.CT` and `ctPoly` is
+not `IndLorPoly.fSR`. The file proves no bridge between those implementations. Its local
+`fMatroid_eq_ctPoly` should therefore not be quoted as an unconditional equality with
+`Basic_verified.fSR` or as a formalisation of all of Remark 2.6.
+
+## Build scope
+
+Use the repository-pinned Lean 4.36.0-rc2 and Mathlib `7881f45c` for supported builds.
+The validation accompanying this documentation used direct `lean -o` with Lean 4.33.1;
+it did not establish a fresh build with the pinned toolchain or `lake build`.

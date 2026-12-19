@@ -1,6 +1,7 @@
 -- This module serves as the root of the `IndLorPoly` library.
--- Only verified, building modules are imported here.
--- Scaffold files with remaining sorrys are excluded from the default build.
+-- Its combinatorial and algebraic proofs are `sorry`-free, but some modules
+-- retain cited axioms; importing this root does not prove the full paper.
+-- Opt-in compatibility layers and standalone counterexamples are not imported.
 import IndLorPoly.Basic_verified
 import IndLorPoly.Computable
 import IndLorPoly.HallRado_feasibility

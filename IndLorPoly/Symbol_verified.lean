@@ -3,13 +3,12 @@ Copyright: formalization of §2 ("The symbol of `I_S`") of
 C. Eur, N. Nepal, D. Qin, *Induced Lorentzian and volume polynomials*
 (arXiv:2605.05319v2).
 
-This file is self-contained: it imports only `Mathlib` and `IndLorPoly.Basic`.
-
-Names that coincide with the (draft) `IndLorPoly/Operator.lean` of the skeleton are
-re-declared here with *definitionally identical* bodies (`vecFact`, `vecToFinsupp`,
-`finsuppToVec`, `matchingBetas`, `xBr`/`IS_monomial`), because `Operator.lean` still
-contains `sorry`s and §2 should not depend on them.  `prod_X_pow_eq_monomial` below
-fills one of those holes.
+This file imports only `Mathlib` and `IndLorPoly.Basic_verified`.  Its namespace-local
+factorial, matching-fibre and inducing-operator definitions arose in a standalone
+development.  The opt-in module `IndLorPoly.SymbolOperatorCompatibility` proves the
+bridges to the shared operator API and to `IndLorPoly.MainTheorem_verified`.
+`SymbolEGF_verified` and `SymbolSupport_verified` add the single-set EGF and exact
+support statements.
 -/
 import Mathlib
 import IndLorPoly.Basic_verified
@@ -106,8 +105,8 @@ lemma vecToFinsupp_apply {k : ℕ} (α : Fin k → ℕ) (i : Fin k) : vecToFinsu
 lemma finsuppToVec_vecToFinsupp {k : ℕ} (α : Fin k → ℕ) : finsuppToVec (vecToFinsupp α) = α := by
   funext i; simp [finsuppToVec]
 
-/-- `∏_j X_j^{α_j} = monomial α 1`.  (This closes the `sorry` in
-`IndLorPoly/Operator.lean`.) -/
+/-- A product of powers of all variables is the monomial with the corresponding
+finitely supported exponent vector. -/
 lemma prod_X_pow_eq_monomial {k : ℕ} (α : Fin k → ℕ) :
     (∏ j : Fin k, (MvPolynomial.X j : MvPolynomial (Fin k) ℝ) ^ α j) =
       MvPolynomial.monomial (vecToFinsupp α) (1 : ℝ) := by
@@ -336,10 +335,15 @@ theorem symbolIS_eq_latticeEGF (S : Fin n → Finset (Fin m)) (κ : Fin m → �
 
 /-! ## 8. Proposition 2.1: the symbol criterion
 
-Paper §2, Proposition 2.1.  Both halves are *imported* results of [BH20] and [GHM+25];
-they are recorded here as clearly-marked `axiom`s, exactly as the paper uses them, and
-never unfolded.  The Lorentzian / volume predicates are opaque for the same reason
-(they mention Hessians of derivatives and intersection theory of polymatroids). -/
+The volume half of Proposition 2.1 is an imported result of [GHM+25], recorded below as
+an `axiom`; the Lorentzian half is not currently asserted in this module.  The
+Lorentzian / volume predicates are opaque because their definitions require Hessians
+and intersection-theoretic input that is not developed here.
+
+Source-fidelity caveat: Proposition 2.1 in the paper assumes that `T` preserves
+homogeneous polynomials.  `Prop_2_1_volume` below omits that hypothesis, so it is
+stronger than the cited result and must be repaired before this interface is used as a
+source-faithful proof of Theorem 1.3. -/
 
 /-- `IsLorentzianPoly σ f`: `f ∈ ℝ[x_σ]` is Lorentzian in the sense of [BH20]
 (Definition 2.4: homogeneous, non-negative coefficients, M-convex support, and the
