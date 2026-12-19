@@ -12,3 +12,9 @@ import IndLorPoly.Matching_verified
 import IndLorPoly.Multiaffine_verified
 import IndLorPoly.MatroidBasis
 import IndLorPoly.Cited
+import IndLorPoly.HallRado_deltaRank
+import IndLorPoly.Sec3_functorial
+import IndLorPoly.SymbolEGF_verified
+import IndLorPoly.SymbolSupport_verified
+import IndLorPoly.Theorem22Core_verified
+import IndLorPoly.Theorem22SymbolLink_verified

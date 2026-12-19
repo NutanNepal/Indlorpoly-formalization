@@ -17,6 +17,7 @@ This file proves the coefficient-level content of that sentence, sorry-free:
   `C_T(S)`, i.e. the multi-affine part of `I_S(e_r)` is exactly `f_{S,r}`.
 -/
 import IndLorPoly.Basic_verified
+import IndLorPoly.OperatorCommon
 import IndLorPoly.Matching_verified
 import Mathlib.Algebra.MvPolynomial.Basic
 import Mathlib.Data.Nat.Factorial.Basic
@@ -58,14 +59,6 @@ lemma prod_X_pow_eq_monomial {k : ℕ} (β : Fin k → ℕ) (R : Type*) [CommSem
 
 /-! ### The bundle `matchingBetas` -/
 
-/-- The factorial `α!` of a multidegree, as a real number. -/
-noncomputable def vecFact {k : ℕ} (α : Fin k → ℕ) : ℝ := ∏ i, (Nat.factorial (α i) : ℝ)
-
-/-- All `β` with `α ↔_S β`.  Finiteness: `SMatching_sum_eq` forces `β_j ≤ ∑ α_i`. -/
-noncomputable def matchingBetas (S : Fin n → Finset (Fin m)) (α : Fin m → ℕ) :
-    Finset (Fin n → ℕ) :=
-  (Fintype.piFinset (fun _ : Fin n => Finset.Iic (∑ i, α i))).filter (fun β => SMatching S α β)
-
 /-- **Membership in `matchingBetas`.** -/
 theorem matchingBetas_mem {α : Fin m → ℕ} {β : Fin n → ℕ} :
     β ∈ matchingBetas S α ↔ SMatching S α β := by
@@ -91,7 +84,7 @@ lemma vecFact_ind (B : Finset (Fin m)) : vecFact (ind B) = 1 := by
 /-! ### The inducing operator on monomials -/
 
 /-- The action of `I_S` on `x^α`, in the normalisation of the paper. -/
-noncomputable def IS_monomial (S : Fin n → Finset (Fin m)) (α : Fin m → ℕ) :
+noncomputable def IS_monomial_sum (S : Fin n → Finset (Fin m)) (α : Fin m → ℕ) :
     MvPolynomial (Fin n) ℝ :=
   ∑ β ∈ matchingBetas S α, MvPolynomial.C (vecFact α / vecFact β) * ∏ j, X j ^ (β j)
 
@@ -112,9 +105,9 @@ lemma coeff_prod_X_pow {k : ℕ} (β : Fin k → ℕ) (δ : Fin k → ℕ) :
 `S`-matching from `T`, and `0` otherwise.  In particular the coefficient does *not*
 record the number of bijections `μ` (cf. the remark after Theorem 1.1). -/
 theorem coeff_IS_monomial_ind (B : Finset (Fin m)) (T : Finset (Fin n)) :
-    (IS_monomial S (ind B)).coeff (toF (ind (m := n) T))
+    (IS_monomial_sum S (ind B)).coeff (toF (ind (m := n) T))
       = if SMatching S (ind B) (ind T) then 1 else 0 := by
-  unfold IS_monomial
+  unfold IS_monomial_sum
   rw [MvPolynomial.coeff_sum]
   have hterm : ∀ β ∈ matchingBetas S (ind B),
       (MvPolynomial.C (vecFact (ind B) / vecFact β) * ∏ j, X j ^ (β j)).coeff (toF (ind (m := n) T))
@@ -170,10 +163,10 @@ coefficient of `y^T` in `I_S(∑_{|B|=r} x_B)` is `C_T(S)`.
 Together with `IndLorPoly.Theorems` this is the content of the reduction of
 Theorem 1.1 to Theorem 1.3 stated in the proof of Theorem 1.1. -/
 theorem coeff_elemSymm_IS (r : ℕ) {T : Finset (Fin n)} (hT : T.card = r) :
-    (∑ B ∈ Finset.univ.powersetCard r, IS_monomial S (ind B)).coeff (toF (ind (m := n) T)) = (CT S T : ℝ) := by
+    (∑ B ∈ Finset.univ.powersetCard r, IS_monomial_sum S (ind B)).coeff (toF (ind (m := n) T)) = (CT S T : ℝ) := by
   rw [MvPolynomial.coeff_sum]
   have h : ∀ B ∈ Finset.univ.powersetCard r,
-      (IS_monomial S (ind B)).coeff (toF (ind (m := n) T))
+      (IS_monomial_sum S (ind B)).coeff (toF (ind (m := n) T))
         = if AdmitsSMatching S T B then (1 : ℝ) else 0 := by
     intro B _
     rw [coeff_IS_monomial_ind, smatching_ind_iff]

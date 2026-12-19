@@ -10,7 +10,8 @@ Contents
   `ℕ`-valued matrix on the incidence relation of `ℰ` with row sums `γ` and column
   sums `δ`.
 * `inBase_induced_of_admits` : the (<=) half of Proposition 2.3, proved here.
-* `mcdiarmid` : the (=>) half of Proposition 2.3, cited from [McD75, Theorem 2].
+* `mcdiarmid` : the (=>) half of Proposition 2.3, cited from [McD75, Theorem 2],
+  with the cover hypothesis required for correctness and used in Theorem 2.2.
 * `inBase_induced_iff` : Proposition 2.3 in the form used in Theorem 2.2.
 * `deltaRank` : the polymatroid `Δ^r_[N]` of the proof of Theorem 2.2, with
   `inBase_deltaRank_iff` identifying its base polytope as the "box" polytope
@@ -119,14 +120,18 @@ theorem inBase_induced_of_admits (hcover : (univ : Finset L).biUnion ℰ = univ)
     rw [h1, hγ.2]
     simp only [inducedRank, hcover]
 
-/-- **(Proposition 2.3, other direction)** - [McD75, Theorem 2] (McDiarmid, *Rado's theorem
-for polymatroids*).  If `δ` is a lattice point of the base polytope of the induced
-polymatroid `I_ℰ(P)`, it is obtained from a lattice point `γ` of `Q(P)` by an
-`ℰ`-matching.
+/-- **(Proposition 2.3, other direction, corrected)** - [McD75, Theorem 2]
+(McDiarmid, *Rado's theorem for polymatroids*). If the sets `ℰ j` cover `E` and
+`δ` is a lattice point of the base polytope of the induced polymatroid `I_ℰ(P)`,
+it is obtained from a lattice point `γ` of `Q(P)` by an `ℰ`-matching.
 
-This is the single imported combinatorial input of Theorem 2.2 (a max-flow /
-total-unimodularity statement). -/
-axiom mcdiarmid {rk : Finset E → ℕ} (h : IsPolyRank rk) (ℰ : L → Finset E) (δ : L → ℕ)
+The cover hypothesis is necessary: without it the statement is refuted by
+`E = L = Fin 1`, `rk = deltaRank 1 1`, `ℰ = ∅`, and `δ = 0`. It is satisfied in
+the paper's proof of Theorem 2.2, where the sets are the incident-edge sets of
+all vertices. This remains the single imported combinatorial input of Theorem
+2.2 (a max-flow / total-unimodularity statement), not a proved theorem here. -/
+axiom mcdiarmid {rk : Finset E → ℕ} (h : IsPolyRank rk) (ℰ : L → Finset E)
+    (hcover : (univ : Finset L).biUnion ℰ = univ) (δ : L → ℕ)
     (hδ : InBase (inducedRank rk ℰ) δ) : ∃ γ : E → ℕ, InBase rk γ ∧ AdmitsEMatching ℰ γ δ
 
 /-- **Proposition 2.3**, in the form used in the proof of Theorem 2.2: `δ ∈ Q(I_ℰ(P)) ∩ Z^l`
@@ -135,7 +140,7 @@ theorem inBase_induced_iff {rk : Finset E → ℕ} (h : IsPolyRank rk) (ℰ : L 
     (hcover : (univ : Finset L).biUnion ℰ = univ) (δ : L → ℕ) :
     InBase (inducedRank rk ℰ) δ ↔ ∃ γ : E → ℕ, InBase rk γ ∧ AdmitsEMatching ℰ γ δ := by
   constructor
-  · exact mcdiarmid h ℰ δ
+  · exact mcdiarmid h ℰ hcover δ
   · rintro ⟨γ, hγ, w, hw⟩
     exact inBase_induced_of_admits hcover hw hγ
 

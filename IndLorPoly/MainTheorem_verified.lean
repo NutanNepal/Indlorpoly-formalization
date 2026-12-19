@@ -4,6 +4,7 @@ Formalization of the deduction of Theorem 1.1 from Theorem 1.3
 -/
 import Mathlib
 import IndLorPoly.Basic_verified
+import IndLorPoly.OperatorCommon
 
 /-!
 # The inducing operator, the multi-affine part, and Theorem 1.1
@@ -41,9 +42,6 @@ variable {m n : ℕ}
 
 /-! ### Divided powers and the operator `I_S` -/
 
-/-- `α! = ∏ i, (α i)!` for a multidegree `α` (§1, Notation). -/
-def vecFact {k : ℕ} (α : Fin k → ℕ) : ℝ := ∏ i, (Nat.factorial (α i) : ℝ)
-
 theorem vecFact_pos {k : ℕ} (α : Fin k → ℕ) : 0 < vecFact α :=
   Finset.prod_pos fun i _ => by positivity
 
@@ -71,13 +69,6 @@ theorem vecToFinsupp_injective {k : ℕ} : Function.Injective (@vecToFinsupp k) 
 @[simp]
 theorem fun_vecToFinsupp {k : ℕ} (α : Fin k → ℕ) : (fun i => vecToFinsupp α i) = α :=
   funext fun i => vecToFinsupp_apply α i
-
-/-- The finite set of `β` with `α ↔_S β`. Every such `β` has `β j ≤ ∑ α` by
-`SMatching_sum_eq`, so the set is finite (bounded box intersected with the matching condition). -/
-noncomputable def matchingBetas (S : Fin n → Finset (Fin m)) (α : Fin m → ℕ) :
-    Finset (Fin n → ℕ) := by
-  classical
-  exact (Fintype.piFinset fun _ : Fin n => Finset.Iic (∑ i, α i)).filter (fun β => SMatching S α β)
 
 theorem mem_matchingBetas (S : Fin n → Finset (Fin m)) (α : Fin m → ℕ) (β : Fin n → ℕ) :
     β ∈ matchingBetas S α ↔ SMatching S α β := by
@@ -227,6 +218,88 @@ theorem squarefree_vecToFinsupp_iff {k : ℕ} (β : Fin k → ℕ) (t : Finset (
     Squarefree (vecToFinsupp β) ↔ ∀ i, β i ≤ 1 := by
   simp [Squarefree]
 
+/-- Indicator monomials are squarefree. -/
+theorem squarefree_indFinsupp {k : ℕ} (T : Finset (Fin k)) :
+    Squarefree (indFinsupp T) := by
+  intro i
+  exact indFinsupp_le_one T i
+
+/-- A squarefree multidegree is the indicator of its support. -/
+theorem eq_indFinsupp_support {k : ℕ} (s : Fin k →₀ ℕ) (hs : Squarefree s) :
+    s = indFinsupp s.support := by
+  ext i
+  rw [indFinsupp_apply]
+  by_cases hi : i ∈ s.support
+  · rw [if_pos hi]
+    have hpos : 0 < s i := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hi)
+    have hle := hs i
+    omega
+  · rw [if_neg hi]
+    exact Finsupp.notMem_support_iff.mp hi
+
+theorem vecToFinsupp_indFinsupp {k : ℕ} (B : Finset (Fin k)) :
+    vecToFinsupp (fun i => indFinsupp B i) = indFinsupp B := by
+  ext i
+  simp
+
+theorem vecFact_indFinsupp {k : ℕ} (B : Finset (Fin k)) :
+    vecFact (fun i => indFinsupp B i) = 1 := by
+  exact vecFact_squarefree _ (indFinsupp_le_one B)
+
+/-- An admitted `S`-matching, being a bijection, forces the two sets to have equal size. -/
+theorem card_eq_of_admitsSMatching {S : Fin n → Finset (Fin m)}
+    {T : Finset (Fin n)} {B : Finset (Fin m)} (h : AdmitsSMatching S T B) :
+    B.card = T.card := by
+  obtain ⟨μ, -⟩ := h
+  have hc := Fintype.card_congr μ
+  simpa only [Fintype.card_coe] using hc.symm
+
+/-- On indicator monomials the inducing operator has coefficient `1` exactly when the
+corresponding `S`-matching exists. -/
+theorem coeff_IS_indFinsupp (S : Fin n → Finset (Fin m))
+    (B : Finset (Fin m)) (T : Finset (Fin n)) :
+    (IS S (monomial (indFinsupp B) 1)).coeff (indFinsupp T) =
+      if AdmitsSMatching S T B then 1 else 0 := by
+  rw [← vecToFinsupp_indFinsupp B, ← vecToFinsupp_indFinsupp T]
+  rw [coeff_IS_monomial, smatching_indicator_iff]
+  by_cases h : AdmitsSMatching S T B
+  · rw [if_pos h, if_pos h, vecFact_indFinsupp, vecFact_indFinsupp, div_one]
+  · rw [if_neg h, if_neg h]
+
+/-- Write `f_{S,r}` entirely in the monomial basis. -/
+theorem fSR_eq_sum_monomial (S : Fin n → Finset (Fin m)) (r : ℕ) :
+    fSR S r = ∑ T ∈ Finset.univ.filter (fun T : Finset (Fin n) => T.card = r),
+      monomial (indFinsupp T) (CT S T : ℝ) := by
+  unfold fSR
+  refine Finset.sum_congr rfl fun T _ => ?_
+  rw [prod_X_eq_monomial_indFinsupp, MvPolynomial.C_mul_monomial, mul_one]
+
+/-- The coefficients of `f_{S,r}` at indicator multidegrees. -/
+theorem fSR_coeff_indFinsupp (S : Fin n → Finset (Fin m)) (r : ℕ)
+    (T : Finset (Fin n)) :
+    (fSR S r).coeff (indFinsupp T) = if T.card = r then (CT S T : ℝ) else 0 := by
+  classical
+  rw [fSR_eq_sum_monomial, MvPolynomial.coeff_sum]
+  by_cases hT : T.card = r
+  · rw [if_pos hT]
+    rw [Finset.sum_eq_single T]
+    · simp
+    · intro U _ hUT
+      rw [MvPolynomial.coeff_monomial, if_neg]
+      intro heq
+      exact hUT (indFinsupp_eq_iff.mp heq)
+    · intro hnot
+      exfalso
+      apply hnot
+      simp [hT]
+  · rw [if_neg hT]
+    refine Finset.sum_eq_zero fun U hU => ?_
+    rw [MvPolynomial.coeff_monomial, if_neg]
+    intro heq
+    have hUT : U = T := indFinsupp_eq_iff.mp heq
+    have hUcard : U.card = r := (Finset.mem_filter.mp hU).2
+    exact hT (hUT ▸ hUcard)
+
 /-- The central identity of the deduction: `f_{S,r}` is the multi-affine part of
 `I_S(∑_{B ∈ binom([m],r)} x^B)`.
 
@@ -234,13 +307,53 @@ Coefficient-wise: the coefficient of `y^T` in `I_S(x^B)` is `1` iff `1_B ↔_S 1
 `smatching_indicator_iff` is iff `B` admits an `S`-matching from `T`. -/
 theorem maf_IS_elementary (S : Fin n → Finset (Fin m)) (r : ℕ) :
     maf n (IS S (elementary m r)) = fSR S r := by
-  -- Coefficient-wise the claim is: for squarefree `s = 1_T`,
-  --   [y^T] I_S(∑_{|B|=r} x^B) = #{B : |B| = r, SMatching S 1_B 1_T}
-  --                            = #{B : |B| = r, AdmitsSMatching S T B} = [y^T] f_{S,r},
-  -- the middle equality being `smatching_indicator_iff` (`IndLorPoly.Basic`), together with
-  -- `vecFact 1_B = vecFact 1_T = 1`.  The remaining work is the coefficient bookkeeping
-  -- (`coeff_maf`, `coeff_IS_monomial`, `coeff_sum`, `coeff_monomial`) spelled out in the file.
-  sorry
+  classical
+  ext s
+  by_cases hs : Squarefree s
+  · have hseq : s = indFinsupp s.support := eq_indFinsupp_support s hs
+    let T : Finset (Fin n) := s.support
+    have hsT : s = indFinsupp T := hseq
+    rw [hsT]
+    rw [coeff_maf, if_pos (squarefree_indFinsupp T)]
+    have hIS :
+        (IS S (elementary m r)).coeff (indFinsupp T) =
+          ∑ B ∈ Finset.univ.filter (fun B : Finset (Fin m) => B.card = r),
+            if AdmitsSMatching S T B then (1 : ℝ) else 0 := by
+      rw [elementary, map_sum, MvPolynomial.coeff_sum]
+      refine Finset.sum_congr rfl fun B _ => ?_
+      exact coeff_IS_indFinsupp S B T
+    rw [hIS, fSR_coeff_indFinsupp]
+    by_cases hT : T.card = r
+    · rw [if_pos hT, Finset.sum_boole]
+      have hct : CT S T =
+          ((Finset.univ.filter (fun B : Finset (Fin m) => B.card = r)).filter
+            (fun B => AdmitsSMatching S T B)).card := by
+        unfold CT
+        congr 1
+        ext B
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+        constructor
+        · intro h
+          have hc := card_eq_of_admitsSMatching h
+          exact ⟨hc.trans hT, h⟩
+        · rintro ⟨-, h⟩
+          exact h
+      rw [hct]
+    · rw [if_neg hT]
+      refine Finset.sum_eq_zero fun B hB => ?_
+      rw [if_neg]
+      intro h
+      have hBcard : B.card = r := (Finset.mem_filter.mp hB).2
+      have hc := card_eq_of_admitsSMatching h
+      exact hT (hc.symm.trans hBcard)
+  · rw [coeff_maf, if_neg hs, fSR_eq_sum_monomial, MvPolynomial.coeff_sum]
+    symm
+    refine Finset.sum_eq_zero fun T _ => ?_
+    rw [MvPolynomial.coeff_monomial, if_neg]
+    intro heq
+    apply hs
+    rw [← heq]
+    exact squarefree_indFinsupp T
 
 /-! ### External inputs and Theorem 1.1
 

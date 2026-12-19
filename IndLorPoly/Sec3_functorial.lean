@@ -87,6 +87,64 @@ lemma coeff_linForm_single_pos {c : τ → σ → ℚ} (hc : ∀ a j, 0 ≤ c a 
   rw [h] at this
   linarith
 
+/-- Expansion of a product of linear forms as a sum over all choices of one
+variable from each factor. -/
+lemma prod_linForm {σ τ : Type*} [DecidableEq σ] [Fintype σ]
+    [DecidableEq τ] [Fintype τ] (c : τ → σ → ℚ) :
+    (∏ a, linForm c a) =
+      ∑ f : τ → σ, monomial (∑ a, Finsupp.single (f a) 1) (∏ a, c a (f a)) := by
+  classical
+  simp_rw [linForm]
+  rw [Finset.prod_univ_sum]
+  simp only [Fintype.piFinset_univ]
+  apply Finset.sum_congr rfl
+  intro f _
+  simp_rw [MvPolynomial.C_mul_X_eq_monomial]
+  exact (MvPolynomial.monomial_sum_prod Finset.univ
+    (fun a => Finsupp.single (f a) 1) (fun a => c a (f a))).symm
+
+/-- Coefficients of a product of linear forms, as a sum over choice functions. -/
+lemma coeff_prod_linForm {σ τ : Type*} [DecidableEq σ] [Fintype σ]
+    [DecidableEq τ] [Fintype τ] (c : τ → σ → ℚ) (β : σ →₀ ℕ) :
+    (∏ a, linForm c a).coeff β =
+      ∑ f : τ → σ, if (∑ a, Finsupp.single (f a) 1) = β
+        then ∏ a, c a (f a) else 0 := by
+  classical
+  rw [prod_linForm]
+  simp only [MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial]
+
+/-- For nonnegative linear forms over `ℚ`, a coefficient of their product is
+nonzero exactly when some choice of a nonzero term from each factor has the
+prescribed degree. -/
+lemma coeff_prod_linForm_ne_zero_iff {σ τ : Type*} [DecidableEq σ] [Fintype σ]
+    [DecidableEq τ] [Fintype τ] (c : τ → σ → ℚ) (hc : ∀ a j, 0 ≤ c a j)
+    (β : σ →₀ ℕ) :
+    (∏ a, linForm c a).coeff β ≠ 0 ↔
+      ∃ f : τ → σ, (∑ a, Finsupp.single (f a) 1) = β ∧ ∀ a, c a (f a) ≠ 0 := by
+  classical
+  rw [coeff_prod_linForm]
+  constructor
+  · intro h
+    obtain ⟨f, -, hf⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
+    have hdeg : (∑ a, Finsupp.single (f a) 1) = β := by
+      by_contra hdeg
+      exact hf (if_neg hdeg)
+    rw [if_pos hdeg] at hf
+    refine ⟨f, hdeg, fun a => ?_⟩
+    exact (Finset.prod_ne_zero_iff.mp hf) a (Finset.mem_univ a)
+  · rintro ⟨f, hdeg, hf⟩
+    have hpos : 0 < (∏ a, c a (f a)) := by
+      apply Finset.prod_pos
+      intro a _
+      exact lt_of_le_of_ne (hc a (f a)) (Ne.symm (hf a))
+    apply ne_of_gt
+    apply Finset.sum_pos'
+    · intro g _
+      split_ifs
+      · exact Finset.prod_nonneg fun a _ => hc a (g a)
+      · exact le_rfl
+    · exact ⟨f, Finset.mem_univ f, by simpa [hdeg] using hpos⟩
+
 end LinForm
 
 /-! ## 3.3  The change-of-variables operator of Example 3.1 -/
@@ -163,6 +221,96 @@ section Support
 
 variable {m n : ℕ}
 
+/-- Choice functions for the factors indexed by `A` are the same data as the
+weighting matrices in the support statement. -/
+lemma exists_choice_iff_exists_weighting (S : Fin n → Finset (Fin m))
+    (A : Finset (Fin m)) (β : Fin n → ℕ) :
+    (∃ f : ↥A → Fin n,
+      (∑ a, Finsupp.single (f a) 1) = Finsupp.equivFunOnFinite.symm β ∧
+        ∀ a, (a : Fin m) ∈ S (f a)) ↔
+      ∃ W : Matrix (Fin m) (Fin n) ℕ,
+        (∀ i ∈ A, ∀ j, W i j ≠ 0 → i ∈ S j) ∧
+        (∀ i ∈ A, ∑ j, W i j = 1) ∧
+        (∀ i ∉ A, ∀ j, W i j = 0) ∧
+        (∀ j, ∑ i, W i j = β j) := by
+  classical
+  constructor
+  · rintro ⟨f, hdeg, hf⟩
+    let W : Matrix (Fin m) (Fin n) ℕ := fun i j =>
+      if hi : i ∈ A then (if f ⟨i, hi⟩ = j then 1 else 0) else 0
+    have hWmem {i : Fin m} {j : Fin n} (hij : W i j ≠ 0) :
+        ∃ hi : i ∈ A, f ⟨i, hi⟩ = j := by
+      by_cases hi : i ∈ A
+      · refine ⟨hi, ?_⟩
+        by_contra hne
+        simp [W, hi, hne] at hij
+      · simp [W, hi] at hij
+    refine ⟨W, ?_, ?_, ?_, ?_⟩
+    · intro i _ j hij
+      obtain ⟨hi, heq⟩ := hWmem hij
+      rw [← heq]
+      exact hf ⟨i, hi⟩
+    · intro i hi
+      simp [W, hi]
+    · intro i hi j
+      simp [W, hi]
+    · intro j
+      have hdegj := congrArg (fun d : Fin n →₀ ℕ => d j) hdeg
+      simp only [Finsupp.finsetSum_apply, Finsupp.single_apply,
+        Finsupp.equivFunOnFinite_symm_apply_apply] at hdegj
+      calc
+        ∑ i, W i j = ∑ i ∈ A, W i j :=
+          (Finset.sum_subset (Finset.subset_univ A)
+            (fun i _ hi => by simp [W, hi])).symm
+        _ = ∑ a : ↥A, W (a : Fin m) j :=
+          Finset.sum_subtype A (fun _ => Iff.rfl) _
+        _ = ∑ a : ↥A, if f a = j then 1 else 0 := by
+          apply Finset.sum_congr rfl
+          intro a _
+          simp [W, a.property]
+        _ = β j := hdegj
+  · rintro ⟨W, hsupp, hrow, hout, hcol⟩
+    have hex : ∀ a : ↥A, ∃ j, W (a : Fin m) j = 1 := by
+      intro a
+      have hsum : ∑ j, W (a : Fin m) j = 1 := hrow a a.property
+      obtain ⟨j, -, hj⟩ := Finset.exists_ne_zero_of_sum_ne_zero
+        (s := Finset.univ) (f := fun j => W (a : Fin m) j)
+        (by rw [hsum]; exact one_ne_zero)
+      have hle : W (a : Fin m) j ≤ ∑ k, W (a : Fin m) k :=
+        Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ j)
+      rw [hsum] at hle
+      exact ⟨j, by omega⟩
+    choose f hf using hex
+    have hW_eq (a : ↥A) (k : Fin n) :
+        W (a : Fin m) k = if f a = k then 1 else 0 := by
+      by_cases h : f a = k
+      · subst k
+        simp [hf a]
+      · rw [if_neg h]
+        have hpair : W (a : Fin m) (f a) + W (a : Fin m) k ≤
+            ∑ j, W (a : Fin m) j := by
+          rw [← Finset.sum_pair h]
+          exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _)
+            (fun _ _ _ => Nat.zero_le _)
+        rw [hf a, hrow a a.property] at hpair
+        omega
+    refine ⟨f, ?_, fun a =>
+      hsupp a a.property (f a) (by rw [hf a]; exact one_ne_zero)⟩
+    apply Finsupp.ext
+    intro j
+    rw [Finsupp.finsetSum_apply]
+    simp only [Finsupp.single_apply, Finsupp.equivFunOnFinite_symm_apply_apply]
+    calc
+      ∑ a : ↥A, (if f a = j then 1 else 0) = ∑ a : ↥A, W (a : Fin m) j := by
+        apply Finset.sum_congr rfl
+        intro a _
+        exact (hW_eq a j).symm
+      _ = ∑ i ∈ A, W i j :=
+        (Finset.sum_subtype A (fun _ => Iff.rfl) (fun i => W i j)).symm
+      _ = ∑ i, W i j := Finset.sum_subset (Finset.subset_univ A)
+        (fun i _ hi => hout i hi j)
+      _ = β j := hcol j
+
 /-- **Support description, Example 3.1.**  For the squarefree monomial `x^A`, the
 monomials occurring in `A_S(x^A)` are exactly the `y^β` where `β` is the column-degree
 vector of an `S`-matching of the edge set `A`; equivalently the support of `A_S(x^A)`
@@ -177,7 +325,27 @@ theorem AS_support_eq_smatching (S : Fin n → Finset (Fin m)) (A : Finset (Fin 
         (∀ i ∈ A, ∑ j, W i j = 1) ∧
         (∀ i ∉ A, ∀ j, W i j = 0) ∧
         (∀ j, ∑ i, W i j = β j) := by
-  sorry
+  classical
+  rw [AS_sqfree_monomial]
+  let c : ↥A → Fin n → ℚ := fun a j => ASmat S (a : Fin m) j
+  have hprod : (∏ i ∈ A, lin (ASmat S) i) = ∏ a : ↥A, linForm c a := by
+    calc
+      (∏ i ∈ A, lin (ASmat S) i) =
+          ∏ a ∈ A.attach, lin (ASmat S) (a : Fin m) :=
+        (Finset.prod_attach A (fun i => lin (ASmat S) i)).symm
+      _ = ∏ a : ↥A, linForm c a := by
+        rw [← Finset.univ_eq_attach A]
+        rfl
+  have hc : ∀ a j, 0 ≤ c a j := by
+    intro a j
+    dsimp [c, ASmat]
+    split_ifs <;> norm_num
+  have hcne : ∀ (a : ↥A) (j : Fin n), c a j ≠ 0 ↔ (a : Fin m) ∈ S j := by
+    intro a j
+    by_cases h : (a : Fin m) ∈ S j <;> simp [c, ASmat, h]
+  rw [hprod, coeff_prod_linForm_ne_zero_iff c hc]
+  rw [← exists_choice_iff_exists_weighting S A β]
+  simp only [hcne]
 
 end Support
 
