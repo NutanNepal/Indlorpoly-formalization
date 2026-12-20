@@ -1,8 +1,8 @@
-import Mathlib.Algebra.MvPolynomial.Basic
-import Mathlib.Algebra.MvPolynomial.Degrees
-import Mathlib.Combinatorics.Matroid.Basic
-import Mathlib.Combinatorics.Matroid.Constructions
-import Mathlib.Data.Real.Basic
+module
+
+public import IndLorPoly.MainTheorem_verified
+
+@[expose] public section
 
 open MvPolynomial
 
@@ -51,27 +51,20 @@ lemma baseCard_le (M : Matroid (Fin m)) : baseCard M ≤ m := by
 
 /-! ### `S`-matchings into a subset of `[m]` -/
 
-def AdmitsSMatching (S : Fin n → Finset (Fin m)) (T : Finset (Fin n))
-    (B : Finset (Fin m)) : Prop :=
-  ∃ e : T ≃ B, ∀ t : T, (e t : Fin m) ∈ S t
-
 lemma AdmitsSMatching.card_eq {S : Fin n → Finset (Fin m)} {T : Finset (Fin n)}
     {B : Finset (Fin m)} (h : AdmitsSMatching S T B) : B.card = T.card := by
   obtain ⟨e, _⟩ := h
   have h1 := Fintype.card_congr e
   simpa using h1.symm
 
-noncomputable def ct (S : Fin n → Finset (Fin m)) (T : Finset (Fin n)) : ℕ := by
-  classical exact (Finset.univ.filter fun B : Finset (Fin m) => AdmitsSMatching S T B).card
-
 noncomputable def ctMatroid (M : Matroid (Fin m)) (S : Fin n → Finset (Fin m))
     (T : Finset (Fin n)) : ℕ := by
   classical exact ((basesFinset M).filter fun B => AdmitsSMatching S T B).card
 
 lemma ctMatroid_le_ct (M : Matroid (Fin m)) (S : Fin n → Finset (Fin m))
-    (T : Finset (Fin n)) : ctMatroid M S T ≤ ct S T := by
+    (T : Finset (Fin n)) : ctMatroid M S T ≤ CT S T := by
   classical
-  simp only [ctMatroid, ct]
+  simp only [ctMatroid, CT]
   exact Finset.card_le_card (Finset.filter_subset_filter _ (Finset.subset_univ _))
 
 lemma card_eq_baseCard_of_ctMatroid_ne_zero (M : Matroid (Fin m))
@@ -84,7 +77,7 @@ lemma card_eq_baseCard_of_ctMatroid_ne_zero (M : Matroid (Fin m))
   obtain ⟨B, hB⟩ := hne
   rw [Finset.mem_filter, mem_basesFinset] at hB
   obtain ⟨hbases, hadm⟩ := hB
-  have h1 := hadm.card_eq
+  have h1 := AdmitsSMatching.card_eq hadm
   have h2 := card_eq_baseCard hbases
   omega
 
@@ -100,10 +93,8 @@ i.e. with `y^T = ∏_{t∈T} y_t` the squarefree monomial attached to `T`.
 noncomputable def squarefreeMon (T : Finset (Fin n)) : MvPolynomial (Fin n) ℝ :=
   ∏ t ∈ T, MvPolynomial.X t
 
-/-- `f_{S,r} = ∑_{T ∈ binom([n],r)} C_T(S) y^T` (paper, §1). -/
-noncomputable def ctPoly (S : Fin n → Finset (Fin m)) (r : ℕ) : MvPolynomial (Fin n) ℝ :=
-  ∑ T ∈ Finset.univ.filter (fun T : Finset (Fin n) => T.card = r),
-    MvPolynomial.C (ct S T : ℝ) * squarefreeMon T
+/-- Compatibility name for the polynomial of §1. -/
+noncomputable abbrev ctPoly (S : Fin n → Finset (Fin m)) (r : ℕ) := fSR S r
 
 /-- The matroid analogue `∑_{T ∈ binom([n],r)} C_T(M,S) y^T` of Remark 2.6, where
 `C_T(M,S)` counts the bases `B` of `M` that admit an `S`-matching from `T`. -/
@@ -150,12 +141,12 @@ subsets with an `S`-matching: a subset matched from `T` with `|T| = r` automatic
 `r` elements, hence is a basis. -/
 lemma ctMatroid_eq_ct {M : Matroid (Fin m)} {S : Fin n → Finset (Fin m)} {r : ℕ}
     (hM : ∀ B : Finset (Fin m), M.IsBase (B : Set (Fin m)) ↔ B.card = r)
-    {T : Finset (Fin n)} (hT : T.card = r) : ctMatroid M S T = ct S T := by
+    {T : Finset (Fin n)} (hT : T.card = r) : ctMatroid M S T = CT S T := by
   classical
   have hbases : basesFinset M = Finset.univ.filter (fun B : Finset (Fin m) => B.card = r) := by
     simp only [basesFinset]
     exact Finset.filter_congr (fun B _ => hM B)
-  simp only [ctMatroid, ct, hbases]
+  simp only [ctMatroid, CT, hbases]
   have hset : (Finset.univ.filter (fun B : Finset (Fin m) => B.card = r)).filter
         (fun B => AdmitsSMatching S T B)
       = Finset.univ.filter (fun B => AdmitsSMatching S T B) := by
@@ -169,10 +160,10 @@ theorem fMatroid_eq_ctPoly (M : Matroid (Fin m)) (S : Fin n → Finset (Fin m)) 
     (hM : ∀ B : Finset (Fin m), M.IsBase (B : Set (Fin m)) ↔ B.card = r) :
     fMatroid M S r = ctPoly S r := by
   classical
-  simp only [fMatroid, ctPoly]
+  simp only [fMatroid, ctPoly, fSR]
   refine Finset.sum_congr rfl (fun T hT => ?_)
   rw [Finset.mem_filter] at hT
-  rw [ctMatroid_eq_ct hM hT.2]
+  rw [ctMatroid_eq_ct hM hT.2, squarefreeMon]
 
 /-! ### Multi-affinity
 
@@ -209,85 +200,51 @@ lemma coeff_squarefreeMon_eq_zero {a : Fin n →₀ ℕ} {i : Fin n} (hi : 2 ≤
   by_contra hc
   exact hnot (MvPolynomial.mem_support_iff.mpr hc)
 
-theorem isMultiaffine_ctPoly (S : Fin n → Finset (Fin m)) (r : ℕ) :
-    IsMultiaffine (ctPoly S r) := by
-  classical
+private theorem isMultiaffine_weighted (w : Finset (Fin n) → ℕ) (r : ℕ) :
+    IsMultiaffine (∑ T ∈ Finset.univ.filter (fun T : Finset (Fin n) => T.card = r),
+      MvPolynomial.C (w T : ℝ) * squarefreeMon T) := by
   intro a i hi
-  simp only [ctPoly]
   rw [MvPolynomial.coeff_sum]
   refine Finset.sum_eq_zero (fun T _ => ?_)
-  rw [MvPolynomial.coeff_C_mul, coeff_squarefreeMon_eq_zero hi]
-  simp
+  rw [MvPolynomial.coeff_C_mul, coeff_squarefreeMon_eq_zero hi, mul_zero]
+
+theorem isMultiaffine_ctPoly (S : Fin n → Finset (Fin m)) (r : ℕ) :
+    IsMultiaffine (ctPoly S r) :=
+  isMultiaffine_weighted (CT S) r
 
 theorem isMultiaffine_fMatroid (M : Matroid (Fin m)) (S : Fin n → Finset (Fin m)) (r : ℕ) :
-    IsMultiaffine (fMatroid M S r) := by
-  classical
-  intro a i hi
-  simp only [fMatroid]
-  rw [MvPolynomial.coeff_sum]
-  refine Finset.sum_eq_zero (fun T _ => ?_)
-  rw [MvPolynomial.coeff_C_mul, coeff_squarefreeMon_eq_zero hi]
-  simp
+    IsMultiaffine (fMatroid M S r) :=
+  isMultiaffine_weighted (ctMatroid M S) r
 
-/-! ### The external inputs, marked as axioms
-
-The two properties below are the only ingredients of the paper that are not proved here:
-Lorentzian-ness (Brändén–Huh) and realizability as a volume polynomial ([GHM+25],
-Grund–Huh–Michałek–Süss–Wang). They are stated here as opaque predicates with the
-two halves of Theorem 1.1 as cited axioms; those axioms are not proofs of the paper's
-main theorem. -/
-
-/-- Brändén–Huh Lorentzian property of a polynomial in `Fin k` variables. -/
-opaque IsLorentzian {k : ℕ} : MvPolynomial (Fin k) ℝ → Prop
-
-/-- Realizability as a volume polynomial. -/
-opaque IsRealizableVolumePolynomial {k : ℕ} : MvPolynomial (Fin k) ℝ → Prop
-
-/-- Paper, Theorem 1.1 (Lorentzian half), imported as an axiom rather than derived
-from the inducing-operator development. -/
-axiom theorem_1_1_lorentzian (S : Fin n → Finset (Fin m)) (r : ℕ) (hr : r ≤ m) :
-    IsLorentzian (ctPoly S r)
-
-/-- Paper, Theorem 1.1 (volume-polynomial half), imported as an axiom rather than
-derived from the inducing-operator development. -/
-axiom theorem_1_1_realizable (S : Fin n → Finset (Fin m)) (r : ℕ) (hr : r ≤ m) :
-    IsRealizableVolumePolynomial (ctPoly S r)
-
-/-! ### Consequence: coherence of the axiomatisation with Theorem 1.1
-
-The matroid statement, *restricted to the uniform matroid*, is Theorem 1.1 itself. Since
-`fMatroid_eq_ctPoly` proves the two polynomials are equal in that case, the axiomatised
-Remark 2.6 and the axiomatised Theorem 1.1 must agree there — the next theorem derives the
-matroid statement from `theorem_1_1_*` and hence serves as a consistency check on the
-axioms. -/
-
-/-- Remark 2.6 for the uniform matroid `U_{r,m}`, derived from Theorem 1.1. -/
+/-- Transfer the conclusion of Theorem 1.1 to a uniform matroid. -/
 theorem uniform_case_of_theorem_1_1 (M : Matroid (Fin m)) (S : Fin n → Finset (Fin m))
-    (r : ℕ) (hr : r ≤ m) (hM : ∀ B : Finset (Fin m), M.IsBase (B : Set (Fin m)) ↔ B.card = r) :
-    IsLorentzian (fMatroid M S r) ∧ IsRealizableVolumePolynomial (fMatroid M S r) := by
+    (r : ℕ) (hM : ∀ B : Finset (Fin m), M.IsBase (B : Set (Fin m)) ↔ B.card = r)
+    {L V : PolynomialProperty}
+    (h : L (Fin n) (fSR S r) ∧ V (Fin n) (fSR S r)) :
+    L (Fin n) (fMatroid M S r) ∧ V (Fin n) (fMatroid M S r) := by
   rw [fMatroid_eq_ctPoly M S hM]
-  exact ⟨theorem_1_1_lorentzian S r hr, theorem_1_1_realizable S r hr⟩
+  exact h
 
 /-- The matroid polynomial is coefficient-wise dominated by the paper's `f_{S,r}`: the
 bases of `M` form a subfamily of all `r`-element subsets of `[m]`. -/
 theorem ctMatroid_le_ct_real (M : Matroid (Fin m)) (S : Fin n → Finset (Fin m))
-    (T : Finset (Fin n)) : (ctMatroid M S T : ℝ) ≤ (ct S T : ℝ) := by
+    (T : Finset (Fin n)) : (ctMatroid M S T : ℝ) ≤ (CT S T : ℝ) := by
   exact_mod_cast ctMatroid_le_ct M S T
 
 /-! ### Finiteness in the ground-set size
 
 No `S`-matching can reach a `B` with more elements than `[m]` has, so all coefficients of
-`T` with `|T| > m` vanish; in particular Theorem 1.1's hypothesis `r ≤ m` is automatic. -/
+`T` with `|T| > m` vanish. -/
 
 lemma ct_eq_zero_of_lt {S : Fin n → Finset (Fin m)} {T : Finset (Fin n)} (h : m < T.card) :
-    ct S T = 0 := by
+    CT S T = 0 := by
   classical
-  simp only [ct]
+  simp only [CT]
   rw [Finset.card_eq_zero]
   by_contra hne
   obtain ⟨B, hB⟩ := Finset.nonempty_iff_ne_empty.mpr hne
   rw [Finset.mem_filter] at hB
-  have h1 := hB.2.card_eq
+  have h1 := AdmitsSMatching.card_eq hB.2
   have h2 := Finset.card_le_univ B
   simp only [Fintype.card_fin] at h2
   omega
@@ -298,7 +255,7 @@ theorem ctPoly_eq_zero_of_lt (S : Fin n → Finset (Fin m)) {r : ℕ} (h : m < r
   apply Finset.sum_eq_zero
   intro T hT
   rw [Finset.mem_filter] at hT
-  have hz : ct S T = 0 := ct_eq_zero_of_lt (by omega)
+  have hz : CT S T = 0 := ct_eq_zero_of_lt (by omega)
   simp [hz]
 
 /-! ### The matroid polynomial as a free sum over all `T`
@@ -314,8 +271,8 @@ theorem fMatroid_eq_sum_univ (M : Matroid (Fin m)) (S : Fin n → Finset (Fin m)
   rw [Finset.sum_filter]
   refine Finset.sum_congr rfl (fun T _ => ?_)
   by_cases hT : T.card = baseCard M
-  · rw [if_pos hT]
-  · rw [if_neg hT, ctMatroid_eq_zero_of_card_ne_baseCard M S hT]
+  · rw [ite_eq_left hT]
+  · rw [ite_eq_right hT, ctMatroid_eq_zero_of_card_ne_baseCard M S hT]
     simp
 
 /-! ### Monotonicity in the matroid
@@ -364,7 +321,7 @@ lemma ctMatroid_loopyOn_empty (S : Fin n → Finset (Fin m)) :
   have h2 : IsEmpty ↥(∅ : Finset (Fin m)) := ⟨fun x => Finset.notMem_empty x.1 x.2⟩
   have hadm : AdmitsSMatching S (∅ : Finset (Fin n)) (∅ : Finset (Fin m)) :=
     ⟨@Equiv.equivOfIsEmpty _ _ h1 h2, fun t => absurd t.2 (Finset.notMem_empty _)⟩
-  rw [ctMatroid, basesFinset_loopyOn, Finset.filter_singleton, if_pos hadm, Finset.card_singleton]
+  rw [ctMatroid, basesFinset_loopyOn, Finset.filter_singleton, ite_eq_left hadm, Finset.card_singleton]
 
 lemma ctMatroid_loopyOn_ne_empty (S : Fin n → Finset (Fin m)) {T : Finset (Fin n)}
     (hT : (∅ : Finset (Fin n)) ≠ T) :

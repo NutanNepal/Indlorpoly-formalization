@@ -1,10 +1,13 @@
+module
+
 /-
 Formalization of the deduction of Theorem 1.1 from Theorem 1.3
 (Eur, Nepal, Qin, arXiv 2605.05319v2, §1 "Proof of Theorem 1.1 from Theorem 1.3").
 -/
-import Mathlib
-import IndLorPoly.Basic_verified
-import IndLorPoly.OperatorCommon
+public import IndLorPoly.Basic_verified
+public import IndLorPoly.OperatorCommon
+
+@[expose] public section
 
 /-!
 # The inducing operator, the multi-affine part, and Theorem 1.1
@@ -19,9 +22,7 @@ This file formalizes §1–2 of Eur–Nepal–Qin, arXiv 2605.05319v2:
 * `maf_IS_elementary`: **the deduction step of Theorem 1.1**, namely
   `maf (I_S (∑_{|B|=r} x^B)) = f_{S,r}`, proved from the 0-1 bridge of
   `IndLorPoly.Basic_verified`;
-* the external inputs (Brändén–Huh 2020, GHM+ 2025, Schubert varieties) are isolated as
-  explicitly documented `axiom`s at the end of the file, and Theorem 1.1 is deduced from them
-  together with `maf_IS_elementary`.
+* `Theorem_1_1`: a conditional reduction using explicit closure hypotheses.
 
 ## References
 
@@ -114,16 +115,16 @@ theorem coeff_ISm (S : Fin n → Finset (Fin m)) (α : Fin m → ℕ) (β : Fin 
   classical
   rw [ISm, MvPolynomial.coeff_sum]
   by_cases h : SMatching S α β
-  · rw [if_pos h, Finset.sum_eq_single β]
+  · rw [ite_eq_left h, Finset.sum_eq_single β]
     · rw [MvPolynomial.coeff_monomial]; simp
     · intro b _ hb
-      rw [MvPolynomial.coeff_monomial, if_neg]
+      rw [MvPolynomial.coeff_monomial, ite_eq_right]
       exact fun heq => hb (vecToFinsupp_injective heq)
     · intro hmem
       exact absurd ((mem_matchingBetas S α β).mpr h) hmem
-  · rw [if_neg h]
+  · rw [ite_eq_right h]
     refine Finset.sum_eq_zero fun b hb => ?_
-    rw [MvPolynomial.coeff_monomial, if_neg]
+    rw [MvPolynomial.coeff_monomial, ite_eq_right]
     exact fun heq => h (vecToFinsupp_injective heq ▸ (mem_matchingBetas S α b).mp hb)
 
 theorem coeff_IS_monomial (S : Fin n → Finset (Fin m)) (α : Fin m → ℕ) (β : Fin n → ℕ) :
@@ -153,27 +154,27 @@ theorem maf_monomial (k : ℕ) (s : Fin k →₀ ℕ) (c : ℝ) :
     rw [MvPolynomial.smul_eq_C_mul, MvPolynomial.C_mul_monomial, mul_one]
   rw [h1, map_smul, maf_monomial_one]
   by_cases hs : Squarefree s
-  · rw [if_pos hs, if_pos hs, MvPolynomial.smul_eq_C_mul, MvPolynomial.C_mul_monomial, mul_one]
-  · rw [if_neg hs, if_neg hs]; simp
+  · rw [ite_eq_left hs, ite_eq_left hs, MvPolynomial.smul_eq_C_mul, MvPolynomial.C_mul_monomial, mul_one]
+  · rw [ite_eq_right hs, ite_eq_right hs]; simp
 
 /-- The multi-affine part keeps squarefree coefficients and kills the rest. -/
 theorem coeff_maf (k : ℕ) (p : MvPolynomial (Fin k) ℝ) (s : Fin k →₀ ℕ) :
     (maf k p).coeff s = if Squarefree s then p.coeff s else 0 := by
   by_cases hssq : Squarefree s
-  · rw [if_pos hssq, MvPolynomial.as_sum p, map_sum, MvPolynomial.coeff_sum]
+  · rw [ite_eq_left hssq, MvPolynomial.as_sum p, map_sum, MvPolynomial.coeff_sum]
     have hterm : ∀ t ∈ p.support,
         (maf k (monomial t (p.coeff t))).coeff s = if t = s then p.coeff s else 0 := by
       intro t _
       rw [maf_monomial]
       by_cases hsq : Squarefree t
-      · rw [if_pos hsq, MvPolynomial.coeff_monomial]
+      · rw [ite_eq_left hsq, MvPolynomial.coeff_monomial]
         by_cases hts : t = s
         · subst hts
           simp
-        · rw [if_neg hts]
+        · rw [ite_eq_right hts]
           simp [hts]
-      · rw [if_neg hsq]
-        simp only [MvPolynomial.coeff_zero, Pi.zero_apply]
+      · rw [ite_eq_right hsq]
+        simp only [AddMonoidAlgebra.coeff_zero]
         by_cases hts : t = s
         · subst hts
           exact absurd hssq hsq
@@ -191,17 +192,17 @@ theorem coeff_maf (k : ℕ) (p : MvPolynomial (Fin k) ℝ) (s : Fin k →₀ ℕ
       · intro b hb
         have hbs : b ≠ s := fun h => hmem (h ▸ hb)
         simp [hbs]
-  · rw [if_neg hssq, MvPolynomial.as_sum p, map_sum, MvPolynomial.coeff_sum]
+  · rw [ite_eq_right hssq, MvPolynomial.as_sum p, map_sum, MvPolynomial.coeff_sum]
     rw [Finset.sum_eq_zero]
     · intro t _
       rw [maf_monomial]
       by_cases hsq : Squarefree t
-      · rw [if_pos hsq, MvPolynomial.coeff_monomial]
+      · rw [ite_eq_left hsq, MvPolynomial.coeff_monomial]
         by_cases hts : t = s
         · subst hts
           exact absurd hsq hssq
         · simp [hts]
-      · rw [if_neg hsq]
+      · rw [ite_eq_right hsq]
         simp
 /-! ### The elementary symmetric polynomial and the deduction of Theorem 1.1 -/
 
@@ -216,7 +217,7 @@ theorem elementary_eq (m r : ℕ) :
   refine Finset.sum_congr rfl fun B _ => ?_
   rw [prod_X_eq_monomial_indFinsupp]
 
-theorem squarefree_vecToFinsupp_iff {k : ℕ} (β : Fin k → ℕ) (t : Finset (Fin k)) :
+theorem squarefree_vecToFinsupp_iff {k : ℕ} (β : Fin k → ℕ) :
     Squarefree (vecToFinsupp β) ↔ ∀ i, β i ≤ 1 := by
   simp [Squarefree]
 
@@ -232,11 +233,11 @@ theorem eq_indFinsupp_support {k : ℕ} (s : Fin k →₀ ℕ) (hs : Squarefree 
   ext i
   rw [indFinsupp_apply]
   by_cases hi : i ∈ s.support
-  · rw [if_pos hi]
+  · rw [ite_eq_left hi]
     have hpos : 0 < s i := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hi)
     have hle := hs i
     omega
-  · rw [if_neg hi]
+  · rw [ite_eq_right hi]
     exact Finsupp.notMem_support_iff.mp hi
 
 theorem vecToFinsupp_indFinsupp {k : ℕ} (B : Finset (Fin k)) :
@@ -265,8 +266,8 @@ theorem coeff_IS_indFinsupp (S : Fin n → Finset (Fin m))
   rw [← vecToFinsupp_indFinsupp B, ← vecToFinsupp_indFinsupp T]
   rw [coeff_IS_monomial, smatching_indicator_iff]
   by_cases h : AdmitsSMatching S T B
-  · rw [if_pos h, if_pos h, vecFact_indFinsupp, vecFact_indFinsupp, div_one]
-  · rw [if_neg h, if_neg h]
+  · rw [ite_eq_left h, ite_eq_left h, vecFact_indFinsupp, vecFact_indFinsupp, div_one]
+  · rw [ite_eq_right h, ite_eq_right h]
 
 /-- Write `f_{S,r}` entirely in the monomial basis. -/
 theorem fSR_eq_sum_monomial (S : Fin n → Finset (Fin m)) (r : ℕ) :
@@ -283,20 +284,20 @@ theorem fSR_coeff_indFinsupp (S : Fin n → Finset (Fin m)) (r : ℕ)
   classical
   rw [fSR_eq_sum_monomial, MvPolynomial.coeff_sum]
   by_cases hT : T.card = r
-  · rw [if_pos hT]
+  · rw [ite_eq_left hT]
     rw [Finset.sum_eq_single T]
     · simp
     · intro U _ hUT
-      rw [MvPolynomial.coeff_monomial, if_neg]
+      rw [MvPolynomial.coeff_monomial, ite_eq_right]
       intro heq
       exact hUT (indFinsupp_eq_iff.mp heq)
     · intro hnot
       exfalso
       apply hnot
       simp [hT]
-  · rw [if_neg hT]
+  · rw [ite_eq_right hT]
     refine Finset.sum_eq_zero fun U hU => ?_
-    rw [MvPolynomial.coeff_monomial, if_neg]
+    rw [MvPolynomial.coeff_monomial, ite_eq_right]
     intro heq
     have hUT : U = T := indFinsupp_eq_iff.mp heq
     have hUcard : U.card = r := (Finset.mem_filter.mp hU).2
@@ -316,7 +317,7 @@ theorem maf_IS_elementary (S : Fin n → Finset (Fin m)) (r : ℕ) :
     let T : Finset (Fin n) := s.support
     have hsT : s = indFinsupp T := hseq
     rw [hsT]
-    rw [coeff_maf, if_pos (squarefree_indFinsupp T)]
+    rw [coeff_maf, ite_eq_left (squarefree_indFinsupp T)]
     have hIS :
         (IS S (elementary m r)).coeff (indFinsupp T) =
           ∑ B ∈ Finset.univ.filter (fun B : Finset (Fin m) => B.card = r),
@@ -326,7 +327,7 @@ theorem maf_IS_elementary (S : Fin n → Finset (Fin m)) (r : ℕ) :
       exact coeff_IS_indFinsupp S B T
     rw [hIS, fSR_coeff_indFinsupp]
     by_cases hT : T.card = r
-    · rw [if_pos hT, Finset.sum_boole]
+    · rw [ite_eq_left hT, Finset.sum_boole]
       have hct : CT S T =
           ((Finset.univ.filter (fun B : Finset (Fin m) => B.card = r)).filter
             (fun B => AdmitsSMatching S T B)).card := by
@@ -341,79 +342,40 @@ theorem maf_IS_elementary (S : Fin n → Finset (Fin m)) (r : ℕ) :
         · rintro ⟨-, h⟩
           exact h
       rw [hct]
-    · rw [if_neg hT]
+    · rw [ite_eq_right hT]
       refine Finset.sum_eq_zero fun B hB => ?_
-      rw [if_neg]
+      rw [ite_eq_right]
       intro h
       have hBcard : B.card = r := (Finset.mem_filter.mp hB).2
       have hc := card_eq_of_admitsSMatching h
       exact hT (hc.symm.trans hBcard)
-  · rw [coeff_maf, if_neg hs, fSR_eq_sum_monomial, MvPolynomial.coeff_sum]
+  · rw [coeff_maf, ite_eq_right hs, fSR_eq_sum_monomial, MvPolynomial.coeff_sum]
     symm
     refine Finset.sum_eq_zero fun T _ => ?_
-    rw [MvPolynomial.coeff_monomial, if_neg]
+    rw [MvPolynomial.coeff_monomial, ite_eq_right]
     intro heq
     apply hs
     rw [← heq]
     exact squarefree_indFinsupp T
 
-/-! ### External inputs and Theorem 1.1
+/-! ### Theorem 1.1 from the volume half of Theorem 1.3 -/
 
-The two following predicates are the external (deep) inputs of the paper. We keep them
-`opaque`, exactly as the paper cites them, so that no mathematics is smuggled in. -/
+/-- A polynomial property indexed by the variable type. For a volume property,
+fix the field of realization before supplying the predicate. -/
+abbrev PolynomialProperty := (σ : Type) → MvPolynomial σ ℝ → Prop
 
-/-- `IsLorentzian f`: `f` is Lorentzian in the sense of [BH20] (homogeneous, nonnegative
-coefficients, M-convex support, and the Hessian condition of degree-2 partials). Kept opaque:
-the theory of Lorentzian polynomials is external to this formalization. -/
-opaque IsLorentzian : MvPolynomial (Fin n) ℝ → Prop
-
-/-- `IsRealizableVolumePolynomial f`: `f` is a realizable volume polynomial over a field in the
-sense of [GHM+ 25]. Kept opaque. -/
-opaque IsRealizableVolumePolynomial : MvPolynomial (Fin n) ℝ → Prop
-
-/-- [BH20, Corollary 3.5]: the multi-affine part of a Lorentzian polynomial is Lorentzian. -/
-axiom maf_lorentzian {k : ℕ} {f : MvPolynomial (Fin k) ℝ} (hf : IsLorentzian f) :
-    IsLorentzian (maf k f)
-
-/-- [GHM+ 25, Corollary 3.3]: the multi-affine part of a realizable volume polynomial is a
-realizable volume polynomial. -/
-axiom maf_realizable {k : ℕ} {f : MvPolynomial (Fin k) ℝ}
-    (hf : IsRealizableVolumePolynomial f) : IsRealizableVolumePolynomial (maf k f)
-
-/-- [Huh26, Example 3.5]: the elementary symmetric polynomial `∑_{|B| = r} x^B` is a realizable
-volume polynomial over any field, witnessed by the arrangement Schubert variety of a generic
-`r`-dimensional subspace; and field extension does not change the set of realizable volume
-polynomials [GHM+ 25, Proposition 2.10]. -/
-axiom elementary_realizable (m r : ℕ) : IsRealizableVolumePolynomial (elementary m r)
-
-/-- [BH20] + [GHM+ 25]: realizable volume polynomials are Lorentzian. -/
-axiom lorentzian_of_realizable {k : ℕ} {f : MvPolynomial (Fin k) ℝ}
-    (hf : IsRealizableVolumePolynomial f) : IsLorentzian f
-
-/-- Theorem 1.3: the inducing operator `I_S` preserves Lorentzian polynomials and realizable
-volume polynomials. This is the main result of §2 (proved there from Theorem 2.2); it is taken
-as an external input here, since the deduction of Theorem 1.1 is our concern. -/
-axiom IS_preserves_lorentzian (S : Fin n → Finset (Fin m)) {f : MvPolynomial (Fin m) ℝ}
-    (hf : IsLorentzian f) : IsLorentzian (IS S f)
-
-axiom IS_preserves_realizable (S : Fin n → Finset (Fin m)) {f : MvPolynomial (Fin m) ℝ}
-    (hf : IsRealizableVolumePolynomial f) : IsRealizableVolumePolynomial (IS S f)
-
-/-- **Conditional Theorem 1.1 interface**, deduced from the axiomatized Theorem 1.3,
-[BH20, Cor 3.5], [GHM+ 25, Cor 3.3] and the Schubert-variety realization of the
-elementary symmetric polynomial, via the identity `f_{S,r} = maf (I_S (elementary m r))`
-proved above.
-
-This is not a formal proof of the paper's Theorem 1.1: the required Theorem 1.3 inputs
-remain axioms.  Statement fidelity also remains open: the paper assumes `0 ≤ r ≤ m`,
-whereas this interface quantifies over every `r`, and the opaque volume predicate is
-real-only rather than parameterized by the fields allowed by the paper. -/
-theorem Theorem_1_1 (S : Fin n → Finset (Fin m)) (r : ℕ) :
-    IsLorentzian (fSR S r) ∧ IsRealizableVolumePolynomial (fSR S r) := by
-  rw [← maf_IS_elementary S r]
-  constructor
-  · exact maf_lorentzian (IS_preserves_lorentzian S
-      (lorentzian_of_realizable (elementary_realizable m r)))
-  · exact maf_realizable (IS_preserves_realizable S (elementary_realizable m r))
+/-- Inputs for the reduction at fixed set system and rank. The volume-to-Lorentzian
+implication is applied last, so only volume preservation is needed. -/
+theorem Theorem_1_1 (S : Fin n → Finset (Fin m)) (r : ℕ) (hr : r ≤ m)
+    {L V : PolynomialProperty}
+    (elementary_realizable : r ≤ m → V (Fin m) (elementary m r))
+    (preserves : ∀ f, V (Fin m) f → V (Fin n) (IS S f))
+    (maf_realizable : ∀ f, V (Fin n) f → V (Fin n) (maf n f))
+    (lorentzian_of_realizable : ∀ f, V (Fin n) f → L (Fin n) f) :
+    L (Fin n) (fSR S r) ∧ V (Fin n) (fSR S r) := by
+  have hv : V (Fin n) (fSR S r) := by
+    rw [← maf_IS_elementary S r]
+    exact maf_realizable _ (preserves _ (elementary_realizable hr))
+  exact ⟨lorentzian_of_realizable _ hv, hv⟩
 
 end IndLorPoly

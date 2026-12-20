@@ -1,10 +1,14 @@
+module
+
 /-
 Coefficient and support form of the EGF identity for `symbolIS`.
 
 Together with `SymbolEGF_verified.lean`, this proves the precise sense in which
 `symbolIS` is the (`κ!`-scaled) exponential generating function of its support.
 -/
-import IndLorPoly.SymbolEGF_verified
+public import IndLorPoly.SymbolEGF_verified
+
+@[expose] public section
 
 open MvPolynomial Finset
 open Classical
@@ -121,12 +125,12 @@ theorem support_symbolIS (S : Fin n → Finset (Fin m)) (κ : Fin m → ℕ) :
     rw [symbolIS_eq_sum_monomial, MvPolynomial.coeff_sum]
     apply Finset.sum_eq_zero
     intro p hp
-    rw [MvPolynomial.coeff_monomial, if_neg]
+    rw [MvPolynomial.coeff_monomial, ite_eq_right]
     intro heq
     exact hnot (Finset.mem_image.mpr ⟨p, hp, heq⟩)
   · intro hs
     obtain ⟨p, hp, rfl⟩ := Finset.mem_image.mp hs
-    rw [MvPolynomial.mem_support_iff, coeff_symbolIS_pairExponent, if_pos hp]
+    rw [MvPolynomial.mem_support_iff, coeff_symbolIS_pairExponent, ite_eq_left hp]
     exact symbolEGFCoeff_ne_zero κ p
 
 end IndLorPoly.Symbol

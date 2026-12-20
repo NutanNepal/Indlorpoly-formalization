@@ -1,8 +1,12 @@
+module
+
 /-
 Formalization of §1 of "Induced Lorentzian and Volume Polynomials"
 (Eur, Nepal, Qin, arXiv 2605.05319v2).
 -/
-import Mathlib
+public import Mathlib
+
+@[expose] public section
 
 /-!
 # §1 of *Induced Lorentzian and Volume Polynomials*: S-matchings and the matching statistic
@@ -127,7 +131,7 @@ theorem exists_eq_one_of_sum_eq_one {ι : Type*} [Fintype ι] [DecidableEq ι] {
     (h : ∑ i, f i = 1) : ∃ i, f i = 1 := by
   have hne : ∃ i, f i ≠ 0 := by
     by_contra hc
-    push_neg at hc
+    push Not at hc
     have h0 : ∑ i, f i = 0 := Finset.sum_eq_zero fun i _ => hc i
     omega
   obtain ⟨i, hi⟩ := hne
@@ -239,7 +243,7 @@ theorem smatching_indicator_iff (S : Fin n → Finset (Fin m)) (B : Finset (Fin 
       by_cases hi : i ∈ B
       · obtain ⟨t0, ht0⟩ : ∃ t0 : ↥T, (μ t0 : Fin m) = i :=
           ⟨μ.symm ⟨i, hi⟩, by simp⟩
-        rw [if_pos hi]
+        rw [ite_eq_left hi]
         have hvan : ∀ j : Fin n, j ≠ (t0 : Fin n) → W i j = 0 := by
           intro j hj
           have hne : ¬ ∃ t : ↥T, (t : Fin n) = j ∧ (μ t : Fin m) = i := by
@@ -250,12 +254,12 @@ theorem smatching_indicator_iff (S : Fin n → Finset (Fin m)) (B : Finset (Fin 
             rw [h1] at ht
             exact hj ht.symm
           rw [hW]
-          simp only [hne, if_false]
+          simp only [hne, ite_false]
         rw [sum_eq_single_univ (fun j => W i j) (t0 : Fin n) hvan]
         have hex0 : ∃ t : ↥T, (t : Fin n) = (t0 : Fin n) ∧ (μ t : Fin m) = i := ⟨t0, rfl, ht0⟩
         simp only [hW]
-        exact if_pos hex0
-      · rw [if_neg hi]
+        exact ite_eq_left hex0
+      · rw [ite_eq_right hi]
         refine Finset.sum_eq_zero fun j _ => ?_
         have hne : ¬ ∃ t : ↥T, (t : Fin n) = j ∧ (μ t : Fin m) = i := by
           rintro ⟨t, -, hti⟩
@@ -263,12 +267,12 @@ theorem smatching_indicator_iff (S : Fin n → Finset (Fin m)) (B : Finset (Fin 
           rw [hti] at hmem
           exact hi hmem
         rw [hW]
-        simp only [hne, if_false]
+        simp only [hne, ite_false]
     have hWcol : ∀ j, ∑ i, W i j = indFinsupp T j := by
       intro j
       rw [indFinsupp_apply]
       by_cases hj : j ∈ T
-      · rw [if_pos hj]
+      · rw [ite_eq_left hj]
         have hvan : ∀ i : Fin m, i ≠ ((μ ⟨j, hj⟩ : ↥B) : Fin m) → W i j = 0 := by
           intro i hi
           have hne : ¬ ∃ t : ↥T, (t : Fin n) = j ∧ (μ t : Fin m) = i := by
@@ -277,19 +281,19 @@ theorem smatching_indicator_iff (S : Fin n → Finset (Fin m)) (B : Finset (Fin 
             rw [h1] at hti
             exact hi hti.symm
           rw [hW]
-          simp only [hne, if_false]
+          simp only [hne, ite_false]
         rw [sum_eq_single_univ (fun i => W i j) ((μ ⟨j, hj⟩ : ↥B) : Fin m) hvan]
         have hex0 : ∃ t : ↥T, (t : Fin n) = j ∧ (μ t : Fin m) = ((μ ⟨j, hj⟩ : ↥B) : Fin m) :=
           ⟨⟨j, hj⟩, rfl, rfl⟩
         simp only [hW]
-        exact if_pos hex0
-      · rw [if_neg hj]
+        exact ite_eq_left hex0
+      · rw [ite_eq_right hj]
         refine Finset.sum_eq_zero fun i _ => ?_
         have hne : ¬ ∃ t : ↥T, (t : Fin n) = j ∧ (μ t : Fin m) = i := by
           rintro ⟨t, ht, -⟩
           exact hj (ht ▸ t.2)
         rw [hW]
-        simp only [hne, if_false]
+        simp only [hne, ite_false]
     exact ⟨W, hWpos, hWrow, hWcol⟩
 
 end IndLorPoly

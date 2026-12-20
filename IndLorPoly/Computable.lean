@@ -1,13 +1,10 @@
-/-
-# Executable layer for §1 of "Induced Lorentzian and Volume Polynomials" (Eur--Nepal--Qin)
+module
 
-Direction D8: computable certification of the paper's worked examples.  Every definition here is a
-*computable* transcription of a definition of §1, so the paper's concrete claims can be checked by
-`#eval` and by kernel-checked `decide` proofs.  The specification theorems below are what make the
-computations meaningful: they say the executable `Bool`/`Finset` objects coincide with the paper's
-set-theoretic definitions.
--/
-import Mathlib
+public import IndLorPoly.Basic_verified
+
+@[expose] public section
+
+/-! # Matching counts and executable weight matrices for Example 1.4 -/
 
 open Finset
 
@@ -34,24 +31,19 @@ theorem mem_gammaEdges {S : Seq m n} {p : Fin m × Fin n} :
     p ∈ gammaEdges S ↔ gammaEdge S p.1 p.2 := by
   simp [gammaEdges]
 
-/-- **`S`-matching.**  `B ⊆ [m]` is matched into `T ⊆ [n]` along `Γ_S`: there is a map
-`f : [m] → [n]`, injective on `B`, with `f i ∈ T` and `i ∈ S_{f i}` for `i ∈ B`.  When
-`B.card = T.card` (the case relevant to `CT`) such an `f` is exactly the bijection `μ : B → T` with
-`μ(i) ∈ S_i` of §1. -/
-def AdmitsSMatching (S : Seq m n) (T : Finset (Fin n)) (B : Finset (Fin m)) : Prop :=
-  ∃ f : Fin m → Fin n,
-    (∀ i ∈ B, f i ∈ T ∧ i ∈ S (f i)) ∧ (∀ i ∈ B, ∀ i' ∈ B, f i = f i' → i = i')
+open Classical in
+/-- Matchable sets automatically have the required size, including for empty types. -/
+theorem CT_eq_filter (S : Seq m n) (T : Finset (Fin n)) :
+    CT S T = (((univ : Finset (Fin m)).powersetCard T.card).filter
+      (AdmitsSMatching S T)).card := by
+  unfold CT
+  congr 1
+  ext B
+  simp only [mem_filter, mem_univ, true_and, mem_powersetCard, subset_univ]
+  exact ⟨fun h => ⟨by obtain ⟨e, _⟩ := h; simpa using (Fintype.card_congr e).symm, h⟩,
+    fun h => h.2⟩
 
-/-- Decidability of `S`-matchability (noncomputable: only used in statements and in `CT`). -/
-noncomputable instance admitsSMatching_decPred (S : Seq m n) (T : Finset (Fin n)) :
-    DecidablePred (AdmitsSMatching S T) := fun _ => Classical.propDecidable _
-
-/-- `CT(S)`: the number of `B ⊆ [m]` of size `|T|` which are `S`-matchable into `T`.  §1:
-`CT(S) = |{B ⊆ [m] : ∃ bijection μ : T → B with μ(t) ∈ S_t}|`. -/
-noncomputable def CT (S : Seq m n) (T : Finset (Fin n)) : ℕ := by
-  classical
-  exact (((univ : Finset (Fin m)).powersetCard T.card).filter (AdmitsSMatching S T)).card
-
+open Classical in
 /-- Specification of `CT`: it counts exactly the `B ⊆ [m]` of cardinality `|T|` admitting an
 `S`-matching into `T`. -/
 theorem mem_CT_iff (S : Seq m n) (T : Finset (Fin n)) (B : Finset (Fin m)) :
@@ -64,7 +56,7 @@ theorem mem_CT_iff (S : Seq m n) (T : Finset (Fin n)) (B : Finset (Fin m)) :
 /-- `CT` is bounded by the number of `|T|`-subsets of `[m]`. -/
 theorem CT_le_choose (S : Seq m n) (T : Finset (Fin n)) : CT S T ≤ m.choose T.card := by
   classical
-  rw [CT]
+  rw [CT_eq_filter]
   refine le_trans (card_filter_le _ _) ?_
   rw [card_powersetCard]
   simp
@@ -73,7 +65,7 @@ theorem CT_le_choose (S : Seq m n) (T : Finset (Fin n)) : CT S T ≤ m.choose T.
 theorem CT_eq_zero_iff (S : Seq m n) (T : Finset (Fin n)) :
     CT S T = 0 ↔ ∀ B : Finset (Fin m), B.card = T.card → ¬ AdmitsSMatching S T B := by
   classical
-  rw [CT, card_eq_zero, filter_eq_empty_iff]
+  rw [CT_eq_filter, card_eq_zero, filter_eq_empty_iff]
   constructor
   · intro h B hB
     exact h (by rw [mem_powersetCard]; exact ⟨subset_univ _, hB⟩)
@@ -84,8 +76,8 @@ theorem CT_eq_zero_iff (S : Seq m n) (T : Finset (Fin n)) :
 theorem CT_pos_iff (S : Seq m n) (T : Finset (Fin n)) :
     0 < CT S T ↔ ∃ B : Finset (Fin m), B.card = T.card ∧ AdmitsSMatching S T B := by
   classical
-  rw [CT, card_pos, nonempty_iff_ne_empty, Ne, filter_eq_empty_iff]
-  push_neg
+  rw [CT_eq_filter, card_pos, nonempty_iff_ne_empty, Ne, filter_eq_empty_iff]
+  push Not
   constructor
   · rintro ⟨B, hB, hm⟩
     exact ⟨B, (mem_powersetCard.1 hB).2, hm⟩
@@ -95,13 +87,14 @@ theorem CT_pos_iff (S : Seq m n) (T : Finset (Fin n)) :
 /-- `S`-matchability is monotone in the sequence `S`. -/
 theorem admitsSMatching_mono {S S' : Seq m n} (h : ∀ j, S j ⊆ S' j) {T : Finset (Fin n)}
     {B : Finset (Fin m)} (hB : AdmitsSMatching S T B) : AdmitsSMatching S' T B := by
-  obtain ⟨f, hf, hinj⟩ := hB
-  exact ⟨f, fun i hi => ⟨(hf i hi).1, h _ (hf i hi).2⟩, fun i hi i' hi' => hinj i hi i' hi'⟩
+  obtain ⟨e, he⟩ := hB
+  exact ⟨e, fun t => h _ (he t)⟩
 
 /-- `CT` is monotone in the sequence `S`. -/
 theorem CT_mono {S S' : Seq m n} (h : ∀ j, S j ⊆ S' j) (T : Finset (Fin n)) :
     CT S T ≤ CT S' T := by
   classical
+  rw [CT_eq_filter, CT_eq_filter]
   refine card_le_card ?_
   intro B hB
   rw [mem_CT_iff] at hB ⊢
@@ -167,9 +160,4 @@ def ex14α : Fin 4 → ℕ := ![0, 2, 2, 1]
 /-- The column-sum vector `β = (2,2,1)` of Example 1.4. -/
 def ex14β : Fin 3 → ℕ := ![2, 2, 1]
 
-#eval (gammaEdges ex14).card
-#eval (SMatch ex14 ex14α).card
-#eval (smatchBetas ex14 ex14α).card
-#eval (SMatch ex14 ex14α).filter (fun w => colSum w = ex14β) |>.card
-
-end Computable
+end IndLorPoly.Computable

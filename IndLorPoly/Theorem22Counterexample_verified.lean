@@ -1,4 +1,8 @@
-import IndLorPoly.Theorem22Core_verified
+module
+
+public import IndLorPoly.Theorem22Core_verified
+
+@[expose] public section
 
 open Finset
 open scoped BigOperators

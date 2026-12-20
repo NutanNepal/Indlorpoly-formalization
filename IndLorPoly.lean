@@ -1,21 +1,22 @@
--- This module serves as the root of the `IndLorPoly` library.
--- Its combinatorial and algebraic proofs are `sorry`-free, but some modules
--- retain cited axioms; importing this root does not prove the full paper.
--- Opt-in compatibility layers and standalone counterexamples are not imported.
-import IndLorPoly.Basic_verified
-import IndLorPoly.Computable
-import IndLorPoly.HallRado_feasibility
-import IndLorPoly.Polymatroid_verified
-import IndLorPoly.DirectSum_verified
-import IndLorPoly.Theorem22Step_verified
-import IndLorPoly.Symbol_verified
-import IndLorPoly.Matching_verified
-import IndLorPoly.Multiaffine_verified
-import IndLorPoly.MatroidBasis
-import IndLorPoly.Cited
-import IndLorPoly.HallRado_deltaRank
-import IndLorPoly.Sec3_functorial
-import IndLorPoly.SymbolEGF_verified
-import IndLorPoly.SymbolSupport_verified
-import IndLorPoly.Theorem22Core_verified
-import IndLorPoly.Theorem22SymbolLink_verified
+module
+
+-- Library entry point. The standalone counterexamples are separate targets.
+public import IndLorPoly.Basic_verified
+public import IndLorPoly.Computable
+public import IndLorPoly.HallRado_feasibility
+public import IndLorPoly.Polymatroid_verified
+public import IndLorPoly.DirectSum_verified
+public import IndLorPoly.Theorem22Step_verified
+public import IndLorPoly.Symbol_verified
+public import IndLorPoly.Matching_verified
+public import IndLorPoly.Multiaffine_verified
+public import IndLorPoly.MatroidBasis
+public import IndLorPoly.Cited
+public import IndLorPoly.HallRado_deltaRank
+public import IndLorPoly.Sec3_functorial
+public import IndLorPoly.SymbolEGF_verified
+public import IndLorPoly.SymbolSupport_verified
+public import IndLorPoly.Theorem22Core_verified
+public import IndLorPoly.Theorem22SymbolLink_verified
+public import IndLorPoly.SymbolOperatorCompatibility
+public import IndLorPoly.SymbolBase

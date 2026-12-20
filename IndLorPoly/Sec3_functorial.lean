@@ -1,3 +1,5 @@
+module
+
 /-
 Copyright: formalization of §3 of "Induced Lorentzian and Volume Polynomials"
 (Eur, Nepal, Qin, arXiv:2605.05319v2).
@@ -25,7 +27,9 @@ This file formalizes the operator-theoretic content of §3 of the paper:
 
 Proposition 3.2, Example 3.4 and Example 3.6 are not formalized in this file.
 -/
-import Mathlib
+public import Mathlib
+
+@[expose] public section
 
 open MvPolynomial BigOperators
 
@@ -58,7 +62,7 @@ lemma coeff_linForm_ne {c : τ → σ → ℚ} {a : τ} {m : σ →₀ ℕ}
   obtain ⟨j, -, hj⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
   refine ⟨j, ?_, ?_⟩
   · by_contra hne
-    exact hj (by rw [if_neg (Ne.symm hne), mul_zero])
+    exact hj (by rw [ite_eq_right (Ne.symm hne), mul_zero])
   · intro hc0
     exact hj (by rw [hc0, zero_mul])
 
@@ -74,7 +78,7 @@ occurs with a positive coefficient. -/
 lemma coeff_linForm_single_pos {c : τ → σ → ℚ} (hc : ∀ a j, 0 ≤ c a j) {a : τ} {j : σ}
     (hj : c a j ≠ 0) : (linForm c a).coeff (Finsupp.single j 1) ≠ 0 := by
   have hterm : 0 < c a j * (if Finsupp.single j 1 = Finsupp.single j 1 then 1 else 0) := by
-    rw [if_pos rfl, mul_one]
+    rw [ite_eq_left rfl, mul_one]
     exact lt_of_le_of_ne (hc a j) (Ne.symm hj)
   have := Finset.single_le_sum (f := fun k => c a k *
       (if Finsupp.single k 1 = Finsupp.single j 1 then 1 else 0))
@@ -125,8 +129,8 @@ lemma coeff_prod_linForm_ne_zero_iff {σ τ : Type*} [DecidableEq σ] [Fintype �
     obtain ⟨f, -, hf⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
     have hdeg : (∑ a, Finsupp.single (f a) 1) = β := by
       by_contra hdeg
-      exact hf (if_neg hdeg)
-    rw [if_pos hdeg] at hf
+      exact hf (ite_eq_right hdeg)
+    rw [ite_eq_left hdeg] at hf
     refine ⟨f, hdeg, fun a => ?_⟩
     exact (Finset.prod_ne_zero_iff.mp hf) a (Finset.mem_univ a)
   · rintro ⟨f, hdeg, hf⟩
@@ -283,7 +287,7 @@ lemma exists_choice_iff_exists_weighting (S : Fin n → Finset (Fin m))
       by_cases h : f a = k
       · subst k
         simp [hf a]
-      · rw [if_neg h]
+      · rw [ite_eq_right h]
         have hpair : W (a : Fin m) (f a) + W (a : Fin m) k ≤
             ∑ j, W (a : Fin m) j := by
           rw [← Finset.sum_pair h]

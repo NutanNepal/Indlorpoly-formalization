@@ -1,3 +1,5 @@
+module
+
 /-
 Induced Lorentzian and Volume Polynomials (Eur--Nepal--Qin, arXiv 2605.05319).
 Section 1: `S`-matching theory and the `C_T(S)` calculus.
@@ -11,11 +13,9 @@ This file is *sorry-free*.  It contains the combinatorial heart of §1:
 * fibre-count lemmas, the vanishing of `C_T` for `|T| > m`, and the
   finiteness/boundedness results needed to make `matchingBetas` a finite set.
 -/
-import IndLorPoly.Basic_verified
-import Mathlib.Data.Matrix.Basic
-import Mathlib.Data.Finset.Powerset
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-import Mathlib.Data.Fintype.Card
+public import IndLorPoly.Basic_verified
+
+@[expose] public section
 
 open Classical
 
@@ -32,11 +32,11 @@ the exponent vectors of the multi-affine monomials `x_B = ∏_{i ∈ B} x_i`. -/
 noncomputable def ind (B : Finset (Fin m)) : Fin m → ℕ := fun i => if i ∈ B then 1 else 0
 
 @[simp]
-lemma ind_of_mem {B : Finset (Fin m)} {i : Fin m} (h : i ∈ B) : ind B i = 1 := if_pos h
+lemma ind_of_mem {B : Finset (Fin m)} {i : Fin m} (h : i ∈ B) : ind B i = 1 := ite_eq_left h
 
 @[simp]
 lemma ind_of_not_mem {B : Finset (Fin m)} {i : Fin m} (h : i ∉ B) : ind B i = 0 :=
-  if_neg h
+  ite_eq_right h
 
 lemma ind_le_one (B : Finset (Fin m)) (i : Fin m) : ind B i ≤ 1 := by
   unfold ind; split <;> simp
@@ -108,7 +108,7 @@ theorem smatching_ind_of_admits {T : Finset (Fin n)} {B : Finset (Fin m)}
       Finset.exists_ne_zero_of_sum_ne_zero (s := Finset.univ) (by omega : W i j ≠ 0)
     have hconj : (μ t : Fin m) = i ∧ (t : Fin n) = j := by
       by_contra hc
-      exact ht (if_neg hc)
+      exact ht (ite_eq_right hc)
     rw [← hconj.1, ← hconj.2]
     exact hμ t
   · intro i

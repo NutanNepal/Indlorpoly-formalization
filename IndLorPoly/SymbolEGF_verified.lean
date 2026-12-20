@@ -1,3 +1,5 @@
+module
+
 /-
 The exact EGF form of the symbol computation in Eur--Nepal--Qin, §2.
 
@@ -6,7 +8,9 @@ This file adds the single-set identity needed to apply Theorem 2.2: the existing
 polymatroid realization theorem concerns the one finite set `symLattice`.
 No axioms or statement changes are introduced.
 -/
-import IndLorPoly.Symbol_verified
+public import IndLorPoly.Symbol_verified
+
+@[expose] public section
 
 open MvPolynomial Finset
 open Classical

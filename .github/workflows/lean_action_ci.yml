@@ -12,3 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: leanprover/lean-action@v1
+      - name: Check counterexamples, matching counts and theorem dependencies
+        run: |
+          lake build IndLorPoly.HallRado_counterexample IndLorPoly.Theorem22Counterexample_verified
+          lake env lean Checks.lean

@@ -1,7 +1,9 @@
+module
+
 /-
 The combinatorial core of Eur--Nepal--Qin, Theorem 2.2.
 
-This file deliberately does not use `HallRado.mcdiarmid` or
+This file deliberately does not use `HallRado.McDiarmid` or
 `HallRado.inBase_induced_iff`: it isolates the component that needs neither the cited
 general converse nor its cover hypothesis.  The proved endpoint is the equivalence
 between an S-matching and an edge matching from a lattice point of the direct sum of
@@ -9,8 +11,10 @@ uniform polymatroids.  Thus the full lattice-point equivalence still requires th
 correctly stated general Hall--Rado converse; linear realizability is separate remaining
 work.
 -/
-import IndLorPoly.Basic_verified
-import IndLorPoly.HallRado_feasibility
+public import IndLorPoly.Basic_verified
+public import IndLorPoly.HallRado_feasibility
+
+@[expose] public section
 
 open Finset
 open scoped BigOperators
@@ -30,6 +34,7 @@ noncomputable def fiber (p : E → M) (i : M) : Finset E := by
   classical
   exact univ.filter (fun e => p e = i)
 
+omit [Fintype M] in
 @[simp] lemma mem_fiber {p : E → M} {i : M} {e : E} :
     e ∈ fiber p i ↔ p e = i := by
   simp [fiber]
@@ -45,6 +50,7 @@ noncomputable def fiberTarget (p : E → M) (κ : M → ℕ) (i : M) : ℕ := by
   classical
   exact if fiber p i = ∅ then 0 else κ i
 
+omit [Fintype E] in
 @[simp] lemma directSumUniformRank_empty (p : E → M) (κ : M → ℕ) :
     directSumUniformRank p κ ∅ = 0 := by
   simp [directSumUniformRank]
@@ -56,7 +62,7 @@ lemma directSumUniformRank_mono {p : E → M} {κ : M → ℕ}
   apply Finset.sum_le_sum
   intro i _
   by_cases hA : A.filter (fun e => p e = i) = ∅
-  · simp [directSumUniformRank, hA]
+  · simp [hA]
   · have hB : B.filter (fun e => p e = i) ≠ ∅ := by
       intro h
       apply hA
@@ -67,8 +73,9 @@ lemma directSumUniformRank_mono {p : E → M} {κ : M → ℕ}
           (Finset.mem_filter.mp he).2⟩
       rw [h] at heB
       simp at heB
-    simp [directSumUniformRank, hA, hB]
+    simp [hA, hB]
 
+omit [Fintype E] in
 lemma filter_union_pred (A B : Finset E) (q : E → Prop) :
     (A ∪ B).filter q = A.filter q ∪ B.filter q := by
   classical
@@ -76,6 +83,7 @@ lemma filter_union_pred (A B : Finset E) (q : E → Prop) :
   simp only [Finset.mem_filter, Finset.mem_union]
   tauto
 
+omit [Fintype E] in
 lemma filter_inter_subset_left (A B : Finset E) (q : E → Prop) :
     (A ∩ B).filter q ⊆ A.filter q := by
   classical
@@ -83,6 +91,7 @@ lemma filter_inter_subset_left (A B : Finset E) (q : E → Prop) :
   simp only [Finset.mem_filter, Finset.mem_inter] at he ⊢
   exact ⟨he.1.1, he.2⟩
 
+omit [Fintype M] [Fintype E] in
 lemma block_submodular (p : E → M) (r : ℕ) (i : M) (A B : Finset E) :
     (if ((A ∪ B).filter (fun e => p e = i)) = ∅ then 0 else r) +
       (if ((A ∩ B).filter (fun e => p e = i)) = ∅ then 0 else r) ≤
@@ -159,6 +168,7 @@ lemma sum_fibers (p : E → M) (f : E → ℕ) :
     (Finset.sum_fiberwise_of_maps_to (s := (univ : Finset E)) (t := (univ : Finset M))
       (g := p) (fun i _ => Finset.mem_univ (p i)) f)
 
+omit [Fintype E] in
 lemma sum_fibers_of_subset (p : E → M) (A : Finset E) (f : E → ℕ) :
     (∑ i, ∑ e ∈ A.filter (fun e => p e = i), f e) = ∑ e ∈ A, f e := by
   classical
@@ -224,7 +234,7 @@ theorem inBase_directSumUniform_iff (p : E → M) (κ : M → ℕ) (γ : E → �
           intro hempty
           have : A.filter (fun e => p e = i) = ∅ := Finset.subset_empty.mp (hempty ▸ hsub)
           exact hAi this
-        rw [if_neg hAi]
+        rw [ite_eq_right hAi]
         calc
           (∑ e ∈ A.filter (fun e => p e = i), γ e) ≤ ∑ e ∈ fiber p i, γ e :=
             Finset.sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => Nat.zero_le _)
@@ -439,12 +449,12 @@ lemma splitWeights_support {W W' : Matrix (Fin m) (Fin n) ℕ} :
   | inl i =>
       simp only [splitWeights] at h
       by_cases he : leftEndpoint S e = i
-      · simpa [he] using he
+      · simp [he]
       · simp [he] at h
   | inr j =>
       simp only [splitWeights] at h
       by_cases he : rightEndpoint S e = j
-      · simpa [he] using he
+      · simp [he]
       · simp [he] at h
 
 lemma splitWeights_row (W W' : Matrix (Fin m) (Fin n) ℕ) (e : Edge S) :
@@ -500,7 +510,7 @@ noncomputable def rightWeights (w : Edge S → (Fin m ⊕ Fin n) → ℕ) : Matr
   rcases e with ⟨⟨i, j⟩, h⟩
   change (if h' : i ∈ S j then w ⟨(i, j), h'⟩ (Sum.inl i) else 0) =
     w ⟨(i, j), h⟩ (Sum.inl i)
-  rw [dif_pos h]
+  rw [dite_eq_left h]
 
 @[simp] lemma rightWeights_endpoints (w : Edge S → (Fin m ⊕ Fin n) → ℕ) (e : Edge S) :
     rightWeights S w (leftEndpoint S e) (rightEndpoint S e) = w e (Sum.inr (rightEndpoint S e)) := by
@@ -508,7 +518,7 @@ noncomputable def rightWeights (w : Edge S → (Fin m ⊕ Fin n) → ℕ) : Matr
   rcases e with ⟨⟨i, j⟩, h⟩
   change (if h' : i ∈ S j then w ⟨(i, j), h'⟩ (Sum.inr j) else 0) =
     w ⟨(i, j), h⟩ (Sum.inr j)
-  rw [dif_pos h]
+  rw [dite_eq_left h]
 
 lemma leftWeights_support (w : Edge S → (Fin m ⊕ Fin n) → ℕ) :
     ∀ i j, leftWeights S w i j ≠ 0 → i ∈ S j := by

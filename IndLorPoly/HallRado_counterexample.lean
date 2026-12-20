@@ -1,5 +1,9 @@
-/- The unguarded McDiarmid statement is false, without using that axiom. -/
-import IndLorPoly.HallRado_feasibility
+module
+
+/- Counterexample to the unguarded McDiarmid statement. -/
+public import IndLorPoly.HallRado_feasibility
+
+@[expose] public section
 
 open Finset
 open scoped BigOperators
@@ -28,7 +32,7 @@ theorem uncovered_mcdiarmid_statement_false : ¬ UncoveredMcDiarmidStatement := 
     intro j _
     by_contra hn
     have hm := hw.1 0 j hn
-    simpa using hm
+    simp at hm
   have hone : γ 0 = 1 := by
     have hsum := (inBase_deltaRank_iff 1 1 zero_lt_one γ).mp hγ
     simpa using hsum

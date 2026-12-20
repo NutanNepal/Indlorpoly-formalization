@@ -1,3 +1,5 @@
+module
+
 /-
 Shared elementary operator API for the standalone verified modules.
 
@@ -5,7 +7,9 @@ Only the two definitions which were previously declared independently in
 `MainTheorem_verified` and `Multiaffine_verified` live here. No operator or
 polynomial statement is changed by this module.
 -/
-import IndLorPoly.Basic_verified
+public import IndLorPoly.Basic_verified
+
+@[expose] public section
 
 open MvPolynomial Finsupp
 

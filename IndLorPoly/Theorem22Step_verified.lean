@@ -1,3 +1,5 @@
+module
+
 /-
 Copyright: formalization of §1–2 of Eur–Nepal–Qin, "Induced Lorentzian and
 Volume Polynomials" (arXiv 2605.05319v2).
@@ -18,8 +20,10 @@ and, since `Q(Δ^κ_{[N]}) = {x ∈ ℝ_{≥0}^N : ∑ x_i = κ}`, a vector belo
 obtained by iterating `mem_inBase_sumRank`), both in the lattice-point form used
 in the paper and in counting form.
 -/
-import IndLorPoly.Polymatroid_verified
-import IndLorPoly.DirectSum_verified
+public import IndLorPoly.Polymatroid_verified
+public import IndLorPoly.DirectSum_verified
+
+@[expose] public section
 
 open Finset
 open scoped BigOperators

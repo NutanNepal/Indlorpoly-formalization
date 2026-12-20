@@ -1,3 +1,5 @@
+module
+
 /-
 Induced Lorentzian and Volume Polynomials (Eur--Nepal--Qin, arXiv 2605.05319).
 Section 1: the multi-affine part computation behind Theorem 1.1.
@@ -16,12 +18,11 @@ This file proves the coefficient-level content of that sentence, sorry-free:
 * `coeff_elemSymm_IS` -- the coefficient of `y^T` in `I_S(∑_{|B| = r} x_B)` is
   `C_T(S)`, i.e. the multi-affine part of `I_S(e_r)` is exactly `f_{S,r}`.
 -/
-import IndLorPoly.Basic_verified
-import IndLorPoly.OperatorCommon
-import IndLorPoly.Matching_verified
-import Mathlib.Algebra.MvPolynomial.Basic
-import Mathlib.Data.Nat.Factorial.Basic
-import Mathlib.Algebra.MvPolynomial.PDeriv
+public import IndLorPoly.Basic_verified
+public import IndLorPoly.OperatorCommon
+public import IndLorPoly.Matching_verified
+
+@[expose] public section
 
 open Classical MvPolynomial
 
@@ -96,7 +97,7 @@ lemma coeff_prod_X_pow {k : ℕ} (β : Fin k → ℕ) (δ : Fin k → ℕ) :
     prod_X_pow_eq_monomial β ℝ, MvPolynomial.coeff_monomial]
   by_cases h : β = δ
   · simp [h]
-  · rw [if_neg, if_neg h]
+  · rw [ite_eq_right, ite_eq_right h]
     intro hc
     exact h (toF_injective hc)
 
@@ -118,14 +119,14 @@ theorem coeff_IS_monomial_ind (B : Finset (Fin m)) (T : Finset (Fin n)) :
   rw [Finset.sum_congr rfl hterm]
   by_cases h : ind T ∈ matchingBetas S (ind B)
   · rw [Finset.sum_eq_single (ind (m := n) T)]
-    · rw [if_pos rfl, vecFact_ind, vecFact_ind, div_one, if_pos]
+    · rw [ite_eq_left rfl, vecFact_ind, vecFact_ind, div_one, ite_eq_left]
       exact matchingBetas_mem.mp h
     · intro β _ hβ
-      rw [if_neg hβ]
+      rw [ite_eq_right hβ]
     · intro hnot; exact absurd h hnot
-  · rw [if_neg (fun hc => h (matchingBetas_mem.mpr hc))]
+  · rw [ite_eq_right (fun hc => h (matchingBetas_mem.mpr hc))]
     refine Finset.sum_eq_zero (fun β hβ => ?_)
-    rw [if_neg]
+    rw [ite_eq_right]
     intro hc
     exact h (hc ▸ hβ)
 
@@ -209,7 +210,7 @@ lemma coeff_finset_prod_X {k : ℕ} (T T' : Finset (Fin k)) :
   rw [prod_X_eq_prod_pow_ind T', coeff_prod_X_pow]
   by_cases h : T' = T
   · simp [h]
-  · rw [if_neg, if_neg h]
+  · rw [ite_eq_right, ite_eq_right h]
     intro hc
     exact h (ind_inj (toF_injective (congrArg toF hc)))
 
@@ -231,17 +232,17 @@ theorem f_S_r_coeff (r : ℕ) (T : Finset (Fin n)) :
   rw [Finset.sum_congr rfl hterm]
   by_cases hT : T ∈ Finset.univ.filter (fun T' : Finset (Fin n) => T'.card = r)
   · rw [Finset.sum_eq_single T]
-    · rw [if_pos rfl]
+    · rw [ite_eq_left rfl]
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hT
-      rw [if_pos hT]
+      rw [ite_eq_left hT]
     · intro b _ hb
-      rw [if_neg hb]
+      rw [ite_eq_right hb]
     · intro hb; exact absurd hT hb
   · rw [Finset.sum_eq_zero]
     · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hT
-      rw [if_neg hT]
+      rw [ite_eq_right hT]
     · intro b hb
-      rw [if_neg]
+      rw [ite_eq_right]
       intro h
       exact hT (h ▸ hb)
 

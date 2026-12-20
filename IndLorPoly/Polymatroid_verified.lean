@@ -1,3 +1,5 @@
+module
+
 /-
 Copyright: formalization of §1–2 of Eur–Nepal–Qin, "Induced Lorentzian and
 Volume Polynomials" (arXiv 2605.05319v2).
@@ -18,10 +20,12 @@ Self-contained, sorry-free development of the polymatroid machinery of the paper
 * `uniformRank` — the polymatroid `Δ^r_[N]` of the proof of Theorem 2.2
   (paper p. 4) and the identification of its base polytope.
 
-Direct sums are in `DirectSum.lean`; the cited linear-realizability facts are in
+Direct sums are in `DirectSum_verified.lean`. Linear realizability is in
 `Cited.lean`.
 -/
-import Mathlib
+public import Mathlib
+
+@[expose] public section
 
 open Finset
 open scoped BigOperators
@@ -51,11 +55,13 @@ namespace IsPolymatroid
 
 variable {rk : Finset E → ℕ}
 
-theorem nonneg (h : IsPolymatroid rk) (I : Finset E) : 0 ≤ rk I := Nat.zero_le _
+omit [Fintype E] in
+theorem nonneg (_h : IsPolymatroid rk) (I : Finset E) : 0 ≤ rk I := Nat.zero_le _
 
 theorem le_univ (h : IsPolymatroid rk) (I : Finset E) : rk I ≤ rk univ :=
   h.monotone I univ (subset_univ I)
 
+omit [Fintype E] in
 theorem mono_of_subset (h : IsPolymatroid rk) {I J : Finset E} (hIJ : I ⊆ J) : rk I ≤ rk J :=
   h.monotone I J hIJ
 
@@ -66,6 +72,7 @@ end IsPolymatroid
 def IsMatroid (rk : Finset E → ℕ) : Prop :=
   IsPolymatroid rk ∧ ∀ I : Finset E, rk I ≤ I.card
 
+omit [Fintype E] in
 theorem IsMatroid.isPolymatroid {rk : Finset E → ℕ} (h : IsMatroid rk) :
     IsPolymatroid rk := h.1
 
@@ -75,6 +82,7 @@ theorem IsMatroid.isPolymatroid {rk : Finset E → ℕ} (h : IsMatroid rk) :
 def BasePolytope (rk : Finset E → ℕ) : Set (E → ℝ) :=
   { x | (∀ I : Finset E, ∑ i ∈ I, x i ≤ (rk I : ℝ)) ∧ ∑ i, x i = (rk univ : ℝ) }
 
+omit [DecidableEq E] in
 theorem mem_basePolytope {rk : Finset E → ℕ} {x : E → ℝ} :
     x ∈ BasePolytope rk ↔
       (∀ I : Finset E, ∑ i ∈ I, x i ≤ (rk I : ℝ)) ∧ ∑ i, x i = (rk univ : ℝ) :=
@@ -186,13 +194,16 @@ end Induced
 def InBase (rk : Finset E → ℕ) (x : E → ℕ) : Prop :=
   (∀ I : Finset E, ∑ i ∈ I, x i ≤ rk I) ∧ ∑ i, x i = rk univ
 
+omit [DecidableEq E] in
 theorem mem_inBase {rk : Finset E → ℕ} {x : E → ℕ} :
     InBase rk x ↔ (∀ I : Finset E, ∑ i ∈ I, x i ≤ rk I) ∧ ∑ i, x i = rk univ :=
   Iff.rfl
 
+omit [DecidableEq E] in
 theorem inBase_nonneg {rk : Finset E → ℕ} {x : E → ℕ} (_h : InBase rk x) (i : E) : 0 ≤ x i :=
   Nat.zero_le _
 
+omit [DecidableEq E] in
 /-- Every coordinate of a lattice point of `Q(P)` is at most `rk(E)`. -/
 theorem inBase_le_rank_univ {rk : Finset E → ℕ} {x : E → ℕ} (h : InBase rk x) (i : E) :
     x i ≤ rk univ := by
@@ -254,7 +265,7 @@ theorem isPolymatroid_uniform (N r : ℕ) : IsPolymatroid (uniformRank N r) := b
       · rw [uniformRank_nonempty hU]
         have hne : I ≠ ∅ ∨ J ≠ ∅ := by
           by_contra h
-          push_neg at h
+          push Not at h
           exact hU (by rw [h.1, h.2, Finset.empty_union])
         rcases hne with hI | hJ
         · rw [uniformRank_nonempty hI]; omega
@@ -281,7 +292,7 @@ theorem uniformRank_le_card_of_le_one {N r : ℕ} (hr : r ≤ 1) (A : Finset (Fi
 of total sum `r` (paper p. 4: `Q(Δ^r_[N]) = {x ∈ ℝ_{≥0}^N : ∑ x_i = r}`). -/
 theorem mem_inBase_uniform {N r : ℕ} (hN : 0 < N) {x : Fin N → ℕ} :
     InBase (uniformRank N r) x ↔ ∑ i, x i = r := by
-  haveI : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
+  have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
   constructor
   · intro h
     rw [h.2, uniformRank_nonempty (Finset.univ_nonempty.ne_empty)]
@@ -301,7 +312,7 @@ theorem mem_inBase_uniform {N r : ℕ} (hN : 0 < N) {x : Fin N → ℕ} :
 theorem mem_basePolytope_uniform {N r : ℕ} (hN : 0 < N) {x : Fin N → ℝ} :
     x ∈ BasePolytope (uniformRank N r) ↔
       (∀ i, 0 ≤ x i) ∧ ∑ i, x i = (r : ℝ) := by
-  haveI : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
+  have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
   constructor
   · intro hx
     refine ⟨fun i => nonneg_of_mem_basePolytope (isPolymatroid_uniform N r) hx i, ?_⟩

@@ -1,3 +1,5 @@
+module
+
 /-
 Copyright: formalization of §1–2 of Eur–Nepal–Qin, "Induced Lorentzian and
 Volume Polynomials" (arXiv 2605.05319v2).
@@ -23,7 +25,9 @@ ground sets (iterating gives the general case):
   points multiply, which is what makes the exponential generating function of
   §2 multiplicative over a direct sum.
 -/
-import IndLorPoly.Polymatroid_verified
+public import IndLorPoly.Polymatroid_verified
+
+@[expose] public section
 
 open Finset
 open scoped BigOperators
@@ -42,15 +46,19 @@ def inlPart (A : Finset (E₁ ⊕ E₂)) : Finset E₁ :=
 def inrPart (A : Finset (E₁ ⊕ E₂)) : Finset E₂ :=
   univ.filter (fun b => Sum.inr b ∈ A)
 
+omit [Fintype E₂] in
 theorem mem_inlPart {A : Finset (E₁ ⊕ E₂)} {a : E₁} : a ∈ inlPart A ↔ Sum.inl a ∈ A := by
   simp [inlPart]
 
+omit [Fintype E₁] in
 theorem mem_inrPart {A : Finset (E₁ ⊕ E₂)} {b : E₂} : b ∈ inrPart A ↔ Sum.inr b ∈ A := by
   simp [inrPart]
 
+omit [Fintype E₂] in
 @[simp] theorem inlPart_empty : inlPart (∅ : Finset (E₁ ⊕ E₂)) = ∅ := by
   ext a; simp [mem_inlPart]
 
+omit [Fintype E₁] in
 @[simp] theorem inrPart_empty : inrPart (∅ : Finset (E₁ ⊕ E₂)) = ∅ := by
   ext b; simp [mem_inrPart]
 
@@ -60,40 +68,50 @@ theorem mem_inrPart {A : Finset (E₁ ⊕ E₂)} {b : E₂} : b ∈ inrPart A �
 @[simp] theorem inrPart_univ : inrPart (univ : Finset (E₁ ⊕ E₂)) = univ := by
   ext b; simp [mem_inrPart]
 
+omit [Fintype E₂] in
 theorem inlPart_union (A B : Finset (E₁ ⊕ E₂)) :
     inlPart (A ∪ B) = inlPart A ∪ inlPart B := by
   ext a; simp [mem_inlPart]
 
+omit [Fintype E₁] in
 theorem inrPart_union (A B : Finset (E₁ ⊕ E₂)) :
     inrPart (A ∪ B) = inrPart A ∪ inrPart B := by
   ext b; simp [mem_inrPart]
 
+omit [Fintype E₂] in
 theorem inlPart_inter (A B : Finset (E₁ ⊕ E₂)) :
     inlPart (A ∩ B) = inlPart A ∩ inlPart B := by
   ext a; simp [mem_inlPart]
 
+omit [Fintype E₁] in
 theorem inrPart_inter (A B : Finset (E₁ ⊕ E₂)) :
     inrPart (A ∩ B) = inrPart A ∩ inrPart B := by
   ext b; simp [mem_inrPart]
 
+omit [Fintype E₂] in
 theorem inlPart_mono {A B : Finset (E₁ ⊕ E₂)} (h : A ⊆ B) : inlPart A ⊆ inlPart B := by
   intro a ha; rw [mem_inlPart] at *; exact h ha
 
+omit [Fintype E₁] in
 theorem inrPart_mono {A B : Finset (E₁ ⊕ E₂)} (h : A ⊆ B) : inrPart A ⊆ inrPart B := by
   intro b hb; rw [mem_inrPart] at *; exact h hb
 
+omit [Fintype E₂] in
 @[simp] theorem inlPart_image_inl (I : Finset E₁) :
     inlPart (I.image (Sum.inl : E₁ → E₁ ⊕ E₂)) = I := by
   ext a; simp [mem_inlPart]
 
+omit [Fintype E₁] in
 @[simp] theorem inrPart_image_inl (I : Finset E₁) :
     inrPart (I.image (Sum.inl : E₁ → E₁ ⊕ E₂)) = ∅ := by
   ext b; simp [mem_inrPart]
 
+omit [Fintype E₂] in
 @[simp] theorem inlPart_image_inr (J : Finset E₂) :
     inlPart (J.image (Sum.inr : E₂ → E₁ ⊕ E₂)) = ∅ := by
   ext a; simp [mem_inlPart]
 
+omit [Fintype E₁] in
 @[simp] theorem inrPart_image_inr (J : Finset E₂) :
     inrPart (J.image (Sum.inr : E₂ → E₁ ⊕ E₂)) = J := by
   ext b; simp [mem_inrPart]
@@ -186,18 +204,22 @@ theorem mem_inBase_sumRank {rk₁ : Finset E₁ → ℕ} {rk₂ : Finset E₂ �
 def glueFun : ((E₁ → ℕ) × (E₂ → ℕ)) → (E₁ ⊕ E₂ → ℕ) :=
   fun p => Sum.rec p.1 p.2
 
+omit [DecidableEq E₁] [Fintype E₁] [DecidableEq E₂] [Fintype E₂] in
 theorem glueFun_injective : Function.Injective (glueFun : ((E₁ → ℕ) × (E₂ → ℕ)) → _) := by
   intro p q hpq
   have h1 : p.1 = q.1 := funext fun a => congrFun hpq (Sum.inl a)
   have h2 : p.2 = q.2 := funext fun b => congrFun hpq (Sum.inr b)
   exact Prod.ext h1 h2
 
+omit [DecidableEq E₁] [Fintype E₁] [DecidableEq E₂] [Fintype E₂] in
 theorem glueFun_apply_inl (p : (E₁ → ℕ) × (E₂ → ℕ)) (a : E₁) :
     glueFun p (Sum.inl a) = p.1 a := rfl
 
+omit [DecidableEq E₁] [Fintype E₁] [DecidableEq E₂] [Fintype E₂] in
 theorem glueFun_apply_inr (p : (E₁ → ℕ) × (E₂ → ℕ)) (b : E₂) :
     glueFun p (Sum.inr b) = p.2 b := rfl
 
+omit [DecidableEq E₁] [Fintype E₁] [DecidableEq E₂] [Fintype E₂] in
 theorem glueFun_surj_on_glue (y : E₁ ⊕ E₂ → ℕ) :
     glueFun ((fun a => y (Sum.inl a)), (fun b => y (Sum.inr b))) = y := by
   funext s

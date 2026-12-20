@@ -1,3 +1,5 @@
+module
+
 /-
 Joint-import compatibility layer for the two previously standalone developments.
 
@@ -6,8 +8,10 @@ their (definitionally equal) exponent encodings and proves that their two forms 
 the inducing operator agree. The final coefficient theorem is the exact interface
 needed to reuse `coeff_elemSymm_IS` through `MainTheorem_verified.IS`.
 -/
-import IndLorPoly.MainTheorem_verified
-import IndLorPoly.Multiaffine_verified
+public import IndLorPoly.MainTheorem_verified
+public import IndLorPoly.Multiaffine_verified
+
+@[expose] public section
 
 open MvPolynomial Finsupp
 

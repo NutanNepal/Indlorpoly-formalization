@@ -1,9 +1,13 @@
+module
+
 /-
 A proved uniform-polymatroid case of the corrected Hall--Rado converse.
 
-The general `mcdiarmid` axiom in `HallRado_feasibility.lean` is not used here.
+The general `McDiarmid` hypothesis in `HallRado_feasibility.lean` is not used here.
 -/
-import IndLorPoly.HallRado_feasibility
+public import IndLorPoly.HallRado_feasibility
+
+@[expose] public section
 
 open Finset
 open scoped BigOperators
@@ -26,7 +30,7 @@ theorem mcdiarmid_deltaRank (N r : ℕ) (ℰ : L → Finset (Fin N))
       have h := hδ.2
       rw [inducedRank, show (univ : Finset L).biUnion ℰ = ∅ by
           ext e
-          exact e.elim0, deltaRank, if_pos rfl] at h
+          exact e.elim0, deltaRank, ite_eq_left rfl] at h
       exact h
     have hδzero : ∀ j, δ j = 0 := by
       intro j
@@ -38,7 +42,7 @@ theorem mcdiarmid_deltaRank (N r : ℕ) (ℰ : L → Finset (Fin N))
           ext e
           exact e.elim0
         simp [hA, deltaRank]
-      · simpa [deltaRank] using htotal
+      · simp [deltaRank]
     · refine ⟨by simp, by simp, ?_⟩
       intro j
       simp [hδzero j]
@@ -47,7 +51,7 @@ theorem mcdiarmid_deltaRank (N r : ℕ) (ℰ : L → Finset (Fin N))
     have huniv : (univ : Finset (Fin N)) ≠ ∅ := by
       intro h
       have : e0 ∈ (∅ : Finset (Fin N)) := h ▸ mem_univ e0
-      simpa using this
+      simp at this
     have htotal : ∑ j, δ j = r := by
       simpa [inducedRank, hcover, deltaRank, huniv] using hδ.2
     have hδzero_of_empty : ∀ j, ℰ j = ∅ → δ j = 0 := by
@@ -74,7 +78,7 @@ theorem mcdiarmid_deltaRank (N r : ℕ) (ℰ : L → Finset (Fin N))
       · intro A
         by_cases hA : A = ∅
         · simp [hA, deltaRank]
-        · rw [deltaRank, if_neg hA, ← htotalγ]
+        · rw [deltaRank, ite_eq_right hA, ← htotalγ]
           exact sum_le_sum_of_subset_of_nonneg (subset_univ A)
             (fun _ _ _ => Nat.zero_le _)
       · simpa [deltaRank, huniv] using htotalγ
@@ -85,7 +89,7 @@ theorem mcdiarmid_deltaRank (N r : ℕ) (ℰ : L → Finset (Fin N))
           intro hj
           simp [w, he, hj] at hw
         by_cases hset : (ℰ j).Nonempty
-        · have hp : pick j = hset.choose := dif_pos hset
+        · have hp : pick j = hset.choose := dite_eq_left hset
           rw [he, hp]
           exact hset.choose_spec
         · have hempty : ℰ j = ∅ := not_nonempty_iff_eq_empty.mp hset
@@ -102,7 +106,5 @@ theorem inBase_induced_iff_deltaRank (N r : ℕ) (ℰ : L → Finset (Fin N))
   · rintro ⟨γ, hγ, w, hw⟩
     exact inBase_induced_of_admits hcover hw hγ
 
-#print axioms mcdiarmid_deltaRank
-#print axioms inBase_induced_iff_deltaRank
 
 end IndLorPoly.HallRado

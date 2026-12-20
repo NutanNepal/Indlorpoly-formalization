@@ -1,6 +1,8 @@
+module
+
 /-
 Feasibility layer for §2 of "Induced Lorentzian and Volume Polynomials"
-(Eur-Nepal-Qin), swarm direction d8.
+(Eur-Nepal-Qin).
 
 Contents
 * `IsPolyRank` : the rank-function axioms (monotone + submodular) of a polymatroid.
@@ -10,14 +12,16 @@ Contents
   `ℕ`-valued matrix on the incidence relation of `ℰ` with row sums `γ` and column
   sums `δ`.
 * `inBase_induced_of_admits` : the (<=) half of Proposition 2.3, proved here.
-* `mcdiarmid` : the (=>) half of Proposition 2.3, cited from [McD75, Theorem 2],
+* `McDiarmid` : the (=>) half of Proposition 2.3, cited from [McD75, Theorem 2],
   with the cover hypothesis required for correctness and used in Theorem 2.2.
 * `inBase_induced_iff` : Proposition 2.3 in the form used in Theorem 2.2.
 * `deltaRank` : the polymatroid `Δ^r_[N]` of the proof of Theorem 2.2, with
   `inBase_deltaRank_iff` identifying its base polytope as the "box" polytope
   `{x ∈ R>=0^[N] : sum x_i = r}`.
 -/
-import Mathlib
+public import Mathlib
+
+@[expose] public section
 
 open Finset
 open scoped BigOperators
@@ -69,21 +73,23 @@ def AdmitsEMatching (ℰ : L → Finset E) (γ : E → ℕ) (δ : L → ℕ) : P
 
 variable {ℰ : L → Finset E} {γ : E → ℕ} {δ : L → ℕ} {w : E → L → ℕ}
 
+omit [DecidableEq L] in
 /-- For fixed `e`, the mass that an `ℰ`-matching charges to `e` through the columns `j ∈ J`
 is at most `γ e`, and vanishes unless `e ∈ ⋃_{j ∈ J} ℰ_j`. -/
 theorem sum_col_le (hw : EMatching ℰ γ δ w) (J : Finset L) (e : E) :
     ∑ j ∈ J, w e j ≤ if e ∈ J.biUnion ℰ then γ e else 0 := by
   by_cases he : e ∈ J.biUnion ℰ
-  · rw [if_pos he]
+  · rw [ite_eq_left he]
     have hle : ∑ j ∈ J, w e j ≤ ∑ j : L, w e j :=
       sum_le_sum_of_subset_of_nonneg (subset_univ J) (fun _ _ _ => Nat.zero_le _)
     calc ∑ j ∈ J, w e j ≤ ∑ j : L, w e j := hle
       _ = γ e := hw.2.1 e
-  · rw [if_neg he]
+  · rw [ite_eq_right he]
     refine le_of_eq (sum_eq_zero fun j hj => ?_)
     by_contra h
     exact he (mem_biUnion.mpr ⟨j, hj, hw.1 e j h⟩)
 
+omit [DecidableEq L] in
 /-- The column sums over `J` of an `ℰ`-matching are carried by `⋃_{j ∈ J} ℰ_j`. -/
 theorem sum_col_eq_sum_biUnion (hw : EMatching ℰ γ δ w) (J : Finset L) :
     ∑ e, ∑ j ∈ J, w e j = ∑ e ∈ J.biUnion ℰ, ∑ j ∈ J, w e j := by
@@ -128,19 +134,19 @@ it is obtained from a lattice point `γ` of `Q(P)` by an `ℰ`-matching.
 The cover hypothesis is necessary: without it the statement is refuted by
 `E = L = Fin 1`, `rk = deltaRank 1 1`, `ℰ = ∅`, and `δ = 0`. It is satisfied in
 the paper's proof of Theorem 2.2, where the sets are the incident-edge sets of
-all vertices. This remains the single imported combinatorial input of Theorem
+all vertices. This remains the explicit combinatorial hypothesis of Theorem
 2.2 (a max-flow / total-unimodularity statement), not a proved theorem here. -/
-axiom mcdiarmid {rk : Finset E → ℕ} (h : IsPolyRank rk) (ℰ : L → Finset E)
-    (hcover : (univ : Finset L).biUnion ℰ = univ) (δ : L → ℕ)
-    (hδ : InBase (inducedRank rk ℰ) δ) : ∃ γ : E → ℕ, InBase rk γ ∧ AdmitsEMatching ℰ γ δ
+def McDiarmid (rk : Finset E → ℕ) (ℰ : L → Finset E) : Prop :=
+  IsPolyRank rk → (univ : Finset L).biUnion ℰ = univ →
+    ∀ δ, InBase (inducedRank rk ℰ) δ → ∃ γ : E → ℕ, InBase rk γ ∧ AdmitsEMatching ℰ γ δ
 
 /-- **Proposition 2.3**, in the form used in the proof of Theorem 2.2: `δ ∈ Q(I_ℰ(P)) ∩ Z^l`
 iff `δ` is the column-sum vector of an `ℰ`-matching of some lattice point `γ ∈ Q(P) ∩ Z^E`. -/
 theorem inBase_induced_iff {rk : Finset E → ℕ} (h : IsPolyRank rk) (ℰ : L → Finset E)
-    (hcover : (univ : Finset L).biUnion ℰ = univ) (δ : L → ℕ) :
+    (hcover : (univ : Finset L).biUnion ℰ = univ) (liftBase : McDiarmid rk ℰ) (δ : L → ℕ) :
     InBase (inducedRank rk ℰ) δ ↔ ∃ γ : E → ℕ, InBase rk γ ∧ AdmitsEMatching ℰ γ δ := by
   constructor
-  · exact mcdiarmid h ℰ hcover δ
+  · exact liftBase h hcover δ
   · rintro ⟨γ, hγ, w, hw⟩
     exact inBase_induced_of_admits hcover hw hγ
 
@@ -186,10 +192,10 @@ theorem inBase_deltaRank_iff (N r : ℕ) (hN : 0 < N) (γ : Fin N → ℕ) :
     intro hh
     have h0 : (⟨0, hN⟩ : Fin N) ∈ (Finset.univ : Finset (Fin N)) := mem_univ _
     rw [hh] at h0
-    simpa using h0
+    simp at h0
   have hrk : deltaRank N r univ = r := by
     simp only [deltaRank]
-    exact if_neg huniv
+    exact ite_eq_right huniv
   constructor
   · intro h
     have h2 := h.2
@@ -201,7 +207,7 @@ theorem inBase_deltaRank_iff (N r : ℕ) (hN : 0 < N) (γ : Fin N → ℕ) :
     by_cases hA : A = ∅
     · subst hA
       simp
-    · rw [if_neg hA, ← h]
+    · rw [ite_eq_right hA, ← h]
       exact sum_le_sum_of_subset_of_nonneg (f := γ) (subset_univ A)
         (fun _ _ _ => Nat.zero_le _)
 

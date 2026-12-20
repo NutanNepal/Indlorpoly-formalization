@@ -1,17 +1,20 @@
+module
+
 /-
 Copyright: formalization of §2 ("The symbol of `I_S`") of
 C. Eur, N. Nepal, D. Qin, *Induced Lorentzian and volume polynomials*
 (arXiv:2605.05319v2).
 
-This file imports only `Mathlib` and `IndLorPoly.Basic_verified`.  Its namespace-local
+This file imports `IndLorPoly.Basic_verified`.  Its namespace-local
 factorial, matching-fibre and inducing-operator definitions arose in a standalone
-development.  The opt-in module `IndLorPoly.SymbolOperatorCompatibility` proves the
+development.  The module `IndLorPoly.SymbolOperatorCompatibility` proves the
 bridges to the shared operator API and to `IndLorPoly.MainTheorem_verified`.
 `SymbolEGF_verified` and `SymbolSupport_verified` add the single-set EGF and exact
 support statements.
 -/
-import Mathlib
-import IndLorPoly.Basic_verified
+public import IndLorPoly.Basic_verified
+
+@[expose] public section
 
 open MvPolynomial Finset
 open Classical
@@ -332,59 +335,30 @@ theorem symbolIS_eq_latticeEGF (S : Fin n → Finset (Fin m)) (κ : Fin m → �
   rw [hc]
   ring
 
+/-- Every polynomial lies in a finite box, including the zero polynomial. -/
+theorem exists_inBox (f : MvPolynomial (Fin m) ℝ) : ∃ κ, InBox κ f :=
+  ⟨fun i => f.support.sup (fun s => s i), fun _ hs i => Finset.le_sup (f := fun s : Fin m →₀ ℕ => s i) hs⟩
 
-/-! ## 8. Proposition 2.1: the symbol criterion
+/-- Matching preserves total weight, so the operator preserves homogeneous degree. -/
+theorem inducingOperator_isHomogeneous (S : Fin n → Finset (Fin m))
+    {f : MvPolynomial (Fin m) ℝ} {d : ℕ} (hf : f.IsHomogeneous d) :
+    (inducingOperator S f).IsHomogeneous d := by
+  rw [MvPolynomial.as_sum f, map_sum]
+  apply IsHomogeneous.sum
+  intro s hs
+  have hd : s.degree = d := by
+    rw [Finsupp.degree_eq_weight_one]
+    exact hf (mem_support_iff.mp hs)
+  have he : monomial s (f.coeff s) = f.coeff s • monomial s (1 : ℝ) := by
+    rw [smul_monomial, smul_eq_mul, mul_one]
+  rw [he, map_smul, smul_eq_C_mul, inducingOperator_monomial]
+  apply IsHomogeneous.C_mul
+  apply IsHomogeneous.sum
+  intro β hβ
+  apply IsHomogeneous.C_mul
+  rw [prod_X_pow_eq_monomial]
+  apply isHomogeneous_monomial
+  rw [← hd, Finsupp.degree_eq_sum, Finsupp.degree_eq_sum]
+  exact (SMatching_sum_eq (mem_matchingBetas.mp hβ)).symm
 
-The volume half of Proposition 2.1 is an imported result of [GHM+25], recorded below as
-an `axiom`; the Lorentzian half is not currently asserted in this module.  The
-Lorentzian / volume predicates are opaque because their definitions require Hessians
-and intersection-theoretic input that is not developed here.
-
-Source-fidelity caveat: Proposition 2.1 in the paper assumes that `T` preserves
-homogeneous polynomials.  `Prop_2_1_volume` below omits that hypothesis, so it is
-stronger than the cited result and must be repaired before this interface is used as a
-source-faithful proof of Theorem 1.3. -/
-
-/-- `IsLorentzianPoly σ f`: `f ∈ ℝ[x_σ]` is Lorentzian in the sense of [BH20]
-(Definition 2.4: homogeneous, non-negative coefficients, M-convex support, and the
-quadratic form of every degree-`2` derivative has exactly one positive eigenvalue).
-Generalises `IndLorPoly.IsLorentzian` (the case `σ = Fin n`) to an arbitrary finite
-variable set, which is needed for the symbol, whose variables are `[n] ⊔ [m]`.
-Opaque: the paper only ever uses the two closure properties formulated below. -/
-opaque IsLorentzianPoly (σ : Type) [Fintype σ] [DecidableEq σ]
-    (f : MvPolynomial σ ℝ) : Prop
-
-/-- `IsVolumePoly σ f`: `f ∈ ℝ[x_σ]` is a realizable volume polynomial over `ℝ` in the
-sense of [GHM+25].  Opaque, cf. `IsLorentzianPoly`. -/
-opaque IsVolumePoly (σ : Type) [Fintype σ] [DecidableEq σ]
-    (f : MvPolynomial σ ℝ) : Prop
-
-/-- **Proposition 2.1, second half** — [GHM+25, Theorem 1.12].  If the symbol of `T` is
-a realizable volume polynomial, then so is the image of every realizable volume
-polynomial in the `κ`-box. -/
-axiom Prop_2_1_volume {m n : ℕ} (T : MvPolynomial (Fin m) ℝ →ₗ[ℝ] MvPolynomial (Fin n) ℝ)
-    (κ : Fin m → ℕ) (hκ : ∀ i, 0 < κ i)
-    (hsym : IsVolumePoly (Fin n ⊕ Fin m) (symbol T κ))
-    (f : MvPolynomial (Fin m) ℝ) (hf : IsVolumePoly (Fin m) f) (hbox : InBox κ f) :
-    IsVolumePoly (Fin n) (T f)
-
-/-! ## 9. The reduction "Theorem 2.2 ⇒ Theorem 1.3"
-
-Paper §2: "[EL24, Corollary 1.4 & Remark 3.21] states that the exponential generating
-function of a linearly realizable polymatroid over `k` is a realizable volume polynomial
-over `k`", and "[BH20, Theorem 4.6]: realizable volume polynomials are Lorentzian".
-Together with Proposition 2.1 this gives Theorem 1.3 from Theorem 2.2. -/
-
-/-- **Theorem 2.2 ⇒ Theorem 1.3** (paper, proof of Theorem 1.3): if the symbol of the
-inducing operator `I_S` is a realizable volume polynomial (Theorem 2.2, formalized
-separately via Theorem `symbolIS_eq_latticeEGF` plus the polymatroid realisability
-theory), then `I_S` preserves realizable volume polynomials on every `κ`-box, and
-therefore on all of `ℝ[x]`. -/
-theorem Theorem_1_3_of_symbol_volume {m n : ℕ} (S : Fin n → Finset (Fin m))
-    (h : ∀ κ : Fin m → ℕ, (∀ i, 0 < κ i) → IsVolumePoly (Fin n ⊕ Fin m) (symbolIS S κ))
-    (κ : Fin m → ℕ) (hκ : ∀ i, 0 < κ i) (f : MvPolynomial (Fin m) ℝ)
-    (hf : IsVolumePoly (Fin m) f) (hbox : InBox κ f) :
-    IsVolumePoly (Fin n) (inducingOperator S f) :=
-  Prop_2_1_volume (inducingOperator S) κ hκ (h κ hκ) f hf hbox
-
-end Symbol
+end IndLorPoly.Symbol

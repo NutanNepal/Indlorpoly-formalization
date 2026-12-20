@@ -1,33 +1,44 @@
-/-
-Copyright: formalization of §1–2 of Eur–Nepal–Qin, "Induced Lorentzian and
-Volume Polynomials" (arXiv 2605.05319v2).
+module
 
-# Cited external facts about linear realizability
+public import IndLorPoly.HallRado_feasibility
 
-Paper p. 4: a polymatroid `P` on `[m]` is *linearly realizable* over a field `k`
-if there are `k`-vector spaces `V_1, …, V_m` and a subspace
-`L ⊆ V_{[m]} = ⨁_{i∈[m]} V_i` such that
+@[expose] public section
 
-  `rk_P(A) = dim(image of L under the projection π_A : V_{[m]} → V_A)`
-  for all `A ⊆ [m]`, where `V_A := ⨁_{j∈A} V_j`.
+/-! # Linear realizability by subspace arrangements
 
-The repository currently records only this mathematical interface as an opaque
-predicate.  It does **not** define linear realizability by vector spaces, parameterize
-it by a field, or prove the uniform, induced and direct-sum closure facts used in the
-paper's proof of Theorem 2.2.  Earlier unused axioms for those facts were removed;
-they are not silently restored here.  Consequently this module is a placeholder for
-the realizability layer, not a formalization of it.
+Use the subspace-sum formulation of rank. In the projection formulation of
+the paper, the corresponding subspaces are the images of the dual projections.
 -/
-import IndLorPoly.Polymatroid_verified
-import IndLorPoly.DirectSum_verified
-
-open Finset
-open scoped BigOperators
 
 namespace IndLorPoly
 
-/-- Linearly realizability of a polymatroid over a field `k` (paper p. 4).
-Declared `opaque`: we never unfold it, only use the cited facts below. -/
-opaque LinearlyRealizable : ∀ {E : Type*} [Fintype E] [DecidableEq E], (Finset E → ℕ) → Prop
+variable {E I : Type*} {K : Type*} [Field K]
+
+/-- A representation in a finite-dimensional coordinate space over K. -/
+def LinearlyRealizable (K : Type*) [Field K] (rk : Finset E → ℕ) : Prop :=
+  ∃ (d : ℕ) (V : E → Submodule K (Fin d → K)),
+    ∀ A : Finset E, rk A = Module.finrank K ↥(A.sup V)
+
+/-- Replace each index by the sum of the subspaces in its set. -/
+theorem LinearlyRealizable.induced [DecidableEq E] [DecidableEq I]
+    {rk : Finset E → ℕ} (h : LinearlyRealizable K rk) (S : I → Finset E) :
+    LinearlyRealizable K (HallRado.inducedRank rk S) := by
+  obtain ⟨d, V, hV⟩ := h
+  refine ⟨d, fun i => (S i).sup V, fun A => ?_⟩
+  rw [HallRado.inducedRank, hV, Finset.sup_biUnion]
+
+/-- Every nonempty subset spans the entire r-dimensional ambient space. -/
+theorem linearlyRealizable_deltaRank (K : Type*) [Field K] (N r : ℕ) :
+    LinearlyRealizable K (HallRado.deltaRank N r) := by
+  refine ⟨r, fun _ => ⊤, fun A => ?_⟩
+  by_cases h : A = ∅
+  · subst A
+    rw [Finset.sup_empty]
+    simp [HallRado.deltaRank]
+  · obtain ⟨i, hi⟩ := Finset.nonempty_iff_ne_empty.mpr h
+    have ht : A.sup (fun _ => (⊤ : Submodule K (Fin r → K))) = ⊤ :=
+      top_unique (Finset.le_sup (f := fun _ => (⊤ : Submodule K (Fin r → K))) hi)
+    rw [ht]
+    simp [HallRado.deltaRank, h]
 
 end IndLorPoly
