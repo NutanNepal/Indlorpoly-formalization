@@ -134,8 +134,8 @@ it is obtained from a lattice point `γ` of `Q(P)` by an `ℰ`-matching.
 The cover hypothesis is necessary: without it the statement is refuted by
 `E = L = Fin 1`, `rk = deltaRank 1 1`, `ℰ = ∅`, and `δ = 0`. It is satisfied in
 the paper's proof of Theorem 2.2, where the sets are the incident-edge sets of
-all vertices. This remains the explicit combinatorial hypothesis of Theorem
-2.2 (a max-flow / total-unimodularity statement), not a proved theorem here. -/
+all vertices. The general lifting statement is a hypothesis of the equivalence
+below. BlockMatching proves the direct-sum case needed for Theorem 2.2. -/
 def McDiarmid (rk : Finset E → ℕ) (ℰ : L → Finset E) : Prop :=
   IsPolyRank rk → (univ : Finset L).biUnion ℰ = univ →
     ∀ δ, InBase (inducedRank rk ℰ) δ → ∃ γ : E → ℕ, InBase rk γ ∧ AdmitsEMatching ℰ γ δ

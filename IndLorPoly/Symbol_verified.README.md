@@ -41,5 +41,9 @@ $\kappa_i$ independent coordinates, and each variable spans the blocks in its
 neighborhood. The [paper](../enq-ilavp.pdf) uses dimensions of projections.
 The equivalence of the two definitions remains to be formalized.
 
-[Theorem 1.3](SymbolOperatorCompatibility.lean) additionally requires a symbol
-criterion and a proof that each symbol has the chosen polynomial property.
+[Exchange for integer bases](BaseExchange.lean) shows that $B$ is M-convex.
+[`isLorentzian_symbolIS`](LorentzianEGF.lean) then proves Lorentzianity of
+the scaled exponential generating polynomial. In [Theorem 1.3](Lorentzian.lean)
+the identity $\kappa!/(\alpha!(\kappa-\alpha)!)=\prod_i\binom{\kappa_i}{\alpha_i}$
+converts the divided-power expansion to the bounded symbol used by the
+operator theorem. The [volume criterion](../FORMALIZATION_PLAN.md) remains open.

@@ -4,6 +4,8 @@
 
 | Question | Start here |
 |---|---|
+| Where are Theorems 1.3 and 1.1 proved for Lorentzian polynomials? | [Operator preservation and the matching polynomial](../IndLorPoly/Lorentzian.lean) |
+| Why is the symbol Lorentzian? | [Exchange for integer bases](../IndLorPoly/BaseExchange.lean) and [exponential generating polynomials](../IndLorPoly/LorentzianEGF.lean) |
 | What does a matching count? | [Definitions](../IndLorPoly/Basic_verified.lean) and [Example 1.4](../IndLorPoly/Computable.README.md) |
 | Why does the coefficient equal the number of matchable sets? | [Square-free matching and the multi-affine identity](../IndLorPoly/Matching_multiaffine.README.md) |
 | How is the symbol computed? | [Symbol and base polytope](../IndLorPoly/Symbol_verified.README.md) |

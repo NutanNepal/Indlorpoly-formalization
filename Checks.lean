@@ -21,6 +21,16 @@ example (S : Fin 0 → Finset (Fin 1)) : CT S ∅ = 1 := by
   rw [CT_eq_filter]
   simp [Finset.filter_singleton, h]
 
+-- Concrete statements and the dependencies of the two Lorentzian proofs.
+#check IndLorPoly.Theorem_1_3_lorentzian
+#check IndLorPoly.Theorem_1_1_lorentzian
+#print axioms IndLorPoly.Theorem_1_3_lorentzian
+#print axioms IndLorPoly.Theorem_1_1_lorentzian
+#print axioms IndLorPoly.Symbol.isLorentzian_symbolIS
+#print axioms MvPolynomial.IsLorentzian.map_of_boundedSymbol
+#print axioms MvPolynomial.isLorentzian_expGenPoly
+#print axioms MvPolynomial.IsLorentzian.upperTrunc
+
 #print axioms IndLorPoly.maf_IS_elementary
 #print axioms IndLorPoly.Theorem_1_1_of_symbol
 #print axioms IndLorPoly.Theorem_1_3_of_symbol

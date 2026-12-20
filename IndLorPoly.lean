@@ -20,3 +20,4 @@ public import IndLorPoly.Theorem22Core_verified
 public import IndLorPoly.Theorem22SymbolLink_verified
 public import IndLorPoly.SymbolOperatorCompatibility
 public import IndLorPoly.SymbolBase
+public import IndLorPoly.Lorentzian

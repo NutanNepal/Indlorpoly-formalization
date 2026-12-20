@@ -7,9 +7,8 @@ This file deliberately does not use `HallRado.McDiarmid` or
 `HallRado.inBase_induced_iff`: it isolates the component that needs neither the cited
 general converse nor its cover hypothesis.  The proved endpoint is the equivalence
 between an S-matching and an edge matching from a lattice point of the direct sum of
-uniform polymatroids.  Thus the full lattice-point equivalence still requires the
-correctly stated general Hall--Rado converse; linear realizability is separate remaining
-work.
+uniform polymatroids. BlockMatching proves the converse needed for this case.
+SymbolBase gives a realizable rank and a lattice-point equivalence for every set system.
 -/
 public import IndLorPoly.Basic_verified
 public import IndLorPoly.HallRado_feasibility
