@@ -44,7 +44,7 @@ turns the assignment into a matching and proves the converse. See the
 support $B$ M-convex. The [generating polynomial](IndLorPoly/LorentzianEGF.lean)
 
 $$
-\operatorname{sym}_{I_S,\kappa}(z)
+\mathrm{sym}_{I_S,\kappa}(z)
 = \kappa!\sum_{a\in B}\frac{z^a}{a!}
 $$
 
